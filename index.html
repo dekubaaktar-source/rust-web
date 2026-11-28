@@ -855,10 +855,11 @@ const channel = (() => {
     function connect() {
         ws = new WebSocket(WS_URL);
         ws.onopen = () => {
-            lastMode = currentServerId;
-            ws.send(JSON.stringify({ type: 'join_mode', mode: currentServerId }));
-            while (queue.length) ws.send(queue.shift());
-        };
+        const mode = typeof currentServerId !== 'undefined' ? currentServerId : 'vanilla';
+        lastMode = mode;
+        ws.send(JSON.stringify({ type: 'join_mode', mode }));
+        while (queue.length) ws.send(queue.shift());
+    };
         ws.onmessage = (e) => {
             try {
                 const data = JSON.parse(e.data);
