@@ -225,7 +225,6 @@ window.RustModMenu = (() => {
             const dist = tempPos.distanceTo(activeCamera.position);
             if (dist < 2.2 || dist > 350) return;
 
-            // Определяем гуманоидные группы (игроки / боты) по высоте и структуре
             const box = new THREE.Box3().setFromObject(obj);
             const size = new THREE.Vector3();
             box.getSize(size);
@@ -292,7 +291,6 @@ window.RustModMenu = (() => {
             const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
             const baseSpeed = 6.2;
 
-            // Дополнительное ускорение при speedMult > 1
             if (dev.speedMult > 1.01) {
                 const extra = baseSpeed * (dev.speedMult - 1) * dt;
                 if (keysHeld.has('KeyW')) activeCamera.position.addScaledVector(forward, extra);
@@ -301,7 +299,6 @@ window.RustModMenu = (() => {
                 if (keysHeld.has('KeyA')) activeCamera.position.addScaledVector(right, -extra);
             }
 
-            // Режим полёта (удерживает высоту и позволяет летать вверх/вниз)
             if (dev.flyMode) {
                 const flySpeed = 10 * dev.speedMult * dt;
                 if (keysHeld.has('Space')) activeCamera.position.y += flySpeed;
@@ -362,21 +359,39 @@ window.RustModMenu = (() => {
     function toggle() { isOpen ? close() : open(); }
 
     function init(config) {
-        deps = config;
+        deps = config || deps || {
+            giveItem: () => {},
+            toast: () => {},
+            isGameStarted: () => true,
+            canLockPointer: () => true
+        };
         hookThreeJS();
         setupOverlayAndHUD();
-        requestAnimationFrame(devLoop);
-
-        window.addEventListener('keydown', e => {
-            keysHeld.add(e.code);
-            if (!deps?.isGameStarted?.()) return;
-            if (document.activeElement?.tagName === 'INPUT' && document.activeElement !== searchEl) return;
-            if (e.code === 'KeyM') { e.preventDefault(); toggle(); }
-            else if (e.code === 'Escape' && isOpen) { e.preventDefault(); e.stopImmediatePropagation(); close(); }
-        }, true);
-
-        window.addEventListener('keyup', e => keysHeld.delete(e.code), true);
+        if (!window.__rustDevLoopStarted) {
+            window.__rustDevLoopStarted = true;
+            requestAnimationFrame(devLoop);
+        }
     }
+
+    // Автоматический запуск независимо от index.html
+    hookThreeJS();
+    window.addEventListener('DOMContentLoaded', () => init(deps));
+    window.addEventListener('keydown', e => {
+        if (document.activeElement?.tagName === 'INPUT' && document.activeElement !== searchEl) return;
+        if (e.code === 'KeyM') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (!espCanvas) init(deps);
+            toggle();
+        } else if (e.code === 'Escape' && isOpen) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            close();
+        }
+    }, true);
+
+    window.addEventListener('keydown', e => keysHeld.add(e.code), true);
+    window.addEventListener('keyup', e => keysHeld.delete(e.code), true);
 
     return { init, open, close, toggle, isOpen: () => isOpen, getDevState: () => dev };
 })();
