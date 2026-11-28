@@ -839,7 +839,53 @@
             clearTimeout(hitTimer); hitTimer = setTimeout(() => hitmarker.style.opacity = '0', 140);
         }
 
-        const channel = new BroadcastChannel('rust_web_island_v18');
+        const WS_URL = 'const WS_URL = 'wss://rust-web-695q.onrender.com';'; // <-- СЮДА СВОЙ АДРЕС С RENDER (начинается с wss://)
+
+const channel = (() => {
+    let ws = null, lastMode = null;
+    const queue = [];
+    const handlers = new Set();
+
+    function sendRaw(obj) {
+        const str = JSON.stringify(obj);
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(str);
+        else queue.push(str);
+    }
+
+    function connect() {
+        ws = new WebSocket(WS_URL);
+        ws.onopen = () => {
+            lastMode = currentServerId;
+            ws.send(JSON.stringify({ type: 'join_mode', mode: currentServerId }));
+            while (queue.length) ws.send(queue.shift());
+        };
+        ws.onmessage = (e) => {
+            try {
+                const data = JSON.parse(e.data);
+                const evt = { data };
+                if (typeof api.onmessage === 'function') api.onmessage(evt);
+                handlers.forEach(fn => fn(evt));
+            } catch (err) {}
+        };
+        ws.onclose = () => setTimeout(connect, 2000);
+    }
+
+    const api = {
+        onmessage: null,
+        addEventListener(type, fn) { if (type === 'message') handlers.add(fn); },
+        removeEventListener(type, fn) { if (type === 'message') handlers.delete(fn); },
+        postMessage(data) {
+            if (currentServerId !== lastMode) {
+                lastMode = currentServerId;
+                sendRaw({ type: 'join_mode', mode: currentServerId });
+            }
+            sendRaw(data);
+        }
+    };
+
+    connect();
+    return api;
+})();
         const remotePlayers = new Map(), serverOnlineTrackers = { vanilla: new Map(), '2x': new Map() };
 
         const scene = new THREE.Scene();
