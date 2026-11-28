@@ -1,5 +1,8 @@
 window.RustModMenu = (() => {
+    let isOpen = false, panelEl = null, deps = null;
     let activeScene = null, activeCamera = null;
+    let secretBuffer = '';
+
     const dev = {
         speedMult: 1.0,
         flyMode: false,
@@ -11,7 +14,6 @@ window.RustModMenu = (() => {
     let espCanvas = null, espCtx = null, hudEl = null;
     let origResolveCollisions = null;
 
-    // 1. Авто-захват сцены и камеры Three.js
     function hookThreeJS() {
         if (!window.THREE || window.THREE.__devHooked) return;
         window.THREE.__devHooked = true;
@@ -24,7 +26,6 @@ window.RustModMenu = (() => {
         };
     }
 
-    // 2. Оверлей ESP и HUD
     function setupOverlayAndHUD() {
         if (espCanvas) return;
 
@@ -58,107 +59,117 @@ window.RustModMenu = (() => {
         }
     }
 
-    // 3. Встраивание панели DevTools прямо в твоё существующее МОД-МЕНЮ из index.html
-    function injectIntoExistingModMenu() {
-        if (document.getElementById('rust-embedded-devtools')) return;
-
-        // Ищем окно твоего старого мод-меню по тексту заголовка или подсказки
-        const allElements = document.querySelectorAll('div, section');
-        let targetContainer = null;
-        let insertBeforeEl = null;
-
-        for (const el of allElements) {
-            if (el.children.length > 0 && el.textContent.includes('МОД-МЕНЮ') && el.textContent.includes('Shift+ЛКМ')) {
-                // Находим внутренний контейнер окна (где лежат заголовок, подзаголовок и сетка предметов)
-                const children = Array.from(el.children);
-                const gridCandidate = children.find(c => c.children.length >= 10 || getComputedStyle(c).display.includes('grid'));
-                if (gridCandidate) {
-                    targetContainer = el;
-                    insertBeforeEl = gridCandidate;
-                    break;
-                }
+    // Блокируем и скрываем старое встроенное мод-меню из index.html
+    function disableLegacyModMenu() {
+        document.querySelectorAll('div, section').forEach(el => {
+            if (el.id !== 'rust-devtools-modal' && el.children.length > 0 && el.textContent.includes('МОД-МЕНЮ') && el.textContent.includes('Shift+ЛКМ')) {
+                const modal = el.closest('[style*="fixed"]') || el;
+                modal.remove();
             }
-        }
+        });
+    }
 
-        if (!targetContainer || !insertBeforeEl) return;
-
-        const devBox = document.createElement('div');
-        devBox.id = 'rust-embedded-devtools';
-        devBox.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 12px 0;padding:10px;background:#141519;border:1px solid #2f333d;border-radius:6px;font-family:sans-serif;';
-        devBox.innerHTML = `
-            <div style="background:#1c1e24;border:1px solid #323642;border-radius:4px;padding:7px 10px;">
-                <div style="display:flex;justify-content:space-between;font-size:12px;color:#eee;font-weight:600;margin-bottom:4px;">
-                    <span>⚡ Скорость</span>
-                    <span id="dev-speed-val" style="color:#4caf50;">1.0x</span>
-                </div>
-                <input type="range" id="dev-speed-slider" min="1" max="5" step="0.2" value="1" style="width:100%;accent-color:#ce422b;cursor:pointer;">
-            </div>
-
-            <div style="background:#1c1e24;border:1px solid #323642;border-radius:4px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#eee;font-weight:600;">
-                    <span>🕊️ Полёт / NoClip</span>
-                    <button id="dev-fly-btn" style="background:#2b2e36;border:1px solid #555;color:#ccc;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:bold;cursor:pointer;">ВЫКЛ</button>
-                </div>
-                <span style="font-size:10px;color:#888;margin-top:4px;">Space — вверх, Shift — вниз</span>
-            </div>
-
-            <div style="background:#1c1e24;border:1px solid #323642;border-radius:4px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#eee;font-weight:600;">
-                    <span>👁️ Player ESP</span>
-                    <button id="dev-esp-btn" style="background:#2b2e36;border:1px solid #555;color:#ccc;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:bold;cursor:pointer;">ВЫКЛ</button>
-                </div>
-                <span style="font-size:10px;color:#888;margin-top:4px;">Рамки и дистанция до игроков</span>
-            </div>
-
-            <div style="background:#1c1e24;border:1px solid #323642;border-radius:4px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#eee;font-weight:600;">
-                    <span>📊 FPS / XYZ HUD</span>
-                    <button id="dev-hud-btn" style="background:#2e7d32;border:1px solid #4caf50;color:#fff;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:bold;cursor:pointer;">ВКЛ</button>
-                </div>
-                <span style="font-size:10px;color:#888;margin-top:4px;">Координаты в углу экрана</span>
-            </div>
+    function buildUI() {
+        if (panelEl) return;
+        const style = document.createElement('style');
+        style.textContent = `
+            #rust-devtools-modal { position: fixed; inset: 0; background: rgba(10,10,12,0.75); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 9999; font-family: 'Segoe UI', sans-serif; }
+            .dev-window { width: 520px; max-width: 94vw; background: #18191c; border: 2px solid #ce422b; border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 18px 50px rgba(0,0,0,0.85); overflow: hidden; }
+            .dev-header { padding: 14px 18px; background: #202226; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+            .dev-header h2 { font-size: 16px; color: #fff; margin: 0; }
+            .dev-header span { color: #ce422b; }
+            .dev-close-btn { background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer; font-weight: bold; }
+            .dev-close-btn:hover { color: #fff; }
+            .dev-grid { padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+            .dev-card { background: #1f2127; border: 1px solid #323642; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+            .dev-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #e2e4e9; font-weight: 600; }
+            .dev-slider { width: 100%; accent-color: #ce422b; cursor: pointer; }
+            .dev-toggle { background: #2b2e36; border: 1px solid #444; color: #ccc; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
+            .dev-toggle.on { background: #2e7d32; border-color: #4caf50; color: #fff; }
+            .dev-hint { font-size: 11px; color: #888; }
         `;
+        document.head.appendChild(style);
 
-        targetContainer.insertBefore(devBox, insertBeforeEl);
+        panelEl = document.createElement('div');
+        panelEl.id = 'rust-devtools-modal';
+        panelEl.innerHTML = `
+            <div class="dev-window">
+                <div class="dev-header">
+                    <h2>🛠️ <span>DEV TOOLS</span> (ESC или <b>yaymenu</b>)</h2>
+                    <button class="dev-close-btn" id="dev-close-x">✕</button>
+                </div>
 
-        const speedSlider = devBox.querySelector('#dev-speed-slider');
-        const speedVal = devBox.querySelector('#dev-speed-val');
+                <div class="dev-grid">
+                    <div class="dev-card">
+                        <div class="dev-row">
+                            <span>⚡ Скорость</span>
+                            <span id="dev-speed-val" style="color:#4caf50;">1.0x</span>
+                        </div>
+                        <input type="range" class="dev-slider" id="dev-speed-slider" min="1" max="5" step="0.2" value="1">
+                        <span class="dev-hint">Множитель скорости бега</span>
+                    </div>
+
+                    <div class="dev-card">
+                        <div class="dev-row">
+                            <span>🕊️ Полёт / NoClip</span>
+                            <button class="dev-toggle" id="dev-fly-btn">ВЫКЛ</button>
+                        </div>
+                        <span class="dev-hint">Space — вверх, Shift — вниз</span>
+                    </div>
+
+                    <div class="dev-card">
+                        <div class="dev-row">
+                            <span>👁️ Player ESP</span>
+                            <button class="dev-toggle" id="dev-esp-btn">ВЫКЛ</button>
+                        </div>
+                        <span class="dev-hint">Рамки и дистанция до игроков</span>
+                    </div>
+
+                    <div class="dev-card">
+                        <div class="dev-row">
+                            <span>📊 Телеметрия</span>
+                            <button class="dev-toggle on" id="dev-hud-btn">ВКЛ</button>
+                        </div>
+                        <span class="dev-hint">FPS и координаты X / Y / Z</span>
+                    </div>
+                </div>
+            </div>`;
+        document.body.appendChild(panelEl);
+
+        panelEl.querySelector('#dev-close-x').onclick = close;
+        panelEl.onmousedown = e => { if (e.target === panelEl) close(); };
+
+        const speedSlider = panelEl.querySelector('#dev-speed-slider');
+        const speedVal = panelEl.querySelector('#dev-speed-val');
         speedSlider.oninput = () => {
             dev.speedMult = parseFloat(speedSlider.value);
             speedVal.textContent = dev.speedMult.toFixed(1) + 'x';
         };
 
-        const flyBtn = devBox.querySelector('#dev-fly-btn');
+        const flyBtn = panelEl.querySelector('#dev-fly-btn');
         flyBtn.onclick = () => {
             dev.flyMode = !dev.flyMode;
             flyBtn.textContent = dev.flyMode ? 'ВКЛ' : 'ВЫКЛ';
-            flyBtn.style.background = dev.flyMode ? '#2e7d32' : '#2b2e36';
-            flyBtn.style.borderColor = dev.flyMode ? '#4caf50' : '#555';
-            flyBtn.style.color = dev.flyMode ? '#fff' : '#ccc';
+            flyBtn.classList.toggle('on', dev.flyMode);
             toggleNoClipCollisions(dev.flyMode);
         };
 
-        const espBtn = devBox.querySelector('#dev-esp-btn');
+        const espBtn = panelEl.querySelector('#dev-esp-btn');
         espBtn.onclick = () => {
             dev.espPlayers = !dev.espPlayers;
             espBtn.textContent = dev.espPlayers ? 'ВКЛ' : 'ВЫКЛ';
-            espBtn.style.background = dev.espPlayers ? '#2e7d32' : '#2b2e36';
-            espBtn.style.borderColor = dev.espPlayers ? '#4caf50' : '#555';
-            espBtn.style.color = dev.espPlayers ? '#fff' : '#ccc';
+            espBtn.classList.toggle('on', dev.espPlayers);
         };
 
-        const hudBtn = devBox.querySelector('#dev-hud-btn');
+        const hudBtn = panelEl.querySelector('#dev-hud-btn');
         hudBtn.onclick = () => {
             dev.showHud = !dev.showHud;
             hudBtn.textContent = dev.showHud ? 'ВКЛ' : 'ВЫКЛ';
-            hudBtn.style.background = dev.showHud ? '#2e7d32' : '#2b2e36';
-            hudBtn.style.borderColor = dev.showHud ? '#4caf50' : '#555';
-            hudBtn.style.color = dev.showHud ? '#fff' : '#ccc';
+            hudBtn.classList.toggle('on', dev.showHud);
             if (hudEl) hudEl.style.display = dev.showHud ? 'block' : 'none';
         };
     }
 
-    // 4. Улучшенный поиск игроков и живых сущностей на сцене для ESP
     function findEntitiesForESP() {
         if (!activeScene || !activeCamera) return [];
         const results = [];
@@ -166,10 +177,8 @@ window.RustModMenu = (() => {
 
         activeScene.traverse(obj => {
             if (!obj.visible || obj === activeCamera || obj.parent === activeCamera) return;
-            // Пропускаем постройки, ландшафт, воду и мелкие частицы
             if (obj.userData && (obj.userData.buildId || obj.userData.isTerrain || obj.userData.isResource)) return;
 
-            // Ищем либо объекты с именем/данными игрока, либо гуманоидные группы верхнего уровня
             const isTopGroup = obj.parent === activeScene && (obj.isGroup || obj.type === 'Object3D');
             const hasPlayerTag = obj.userData && (obj.userData.playerId || obj.userData.id || obj.userData.isPlayer || obj.userData.nickname || obj.userData.username);
 
@@ -185,13 +194,11 @@ window.RustModMenu = (() => {
             const size = new THREE.Vector3();
             box.getSize(size);
 
-            // Фильтруем слишком плоские (земля) или огромные объекты (горы/здания РТ)
             if (size.y >= 1.1 && size.y <= 3.2 && size.x <= 2.5 && size.z <= 2.5) {
                 const label = obj.userData?.nickname || obj.userData?.username || obj.userData?.name || obj.name || 'Player';
                 results.push({ box, dist, label });
             }
         });
-
         return results;
     }
 
@@ -212,7 +219,6 @@ window.RustModMenu = (() => {
             head.project(activeCamera);
             feet.project(activeCamera);
 
-            // Отсекаем тех, кто за спиной камеры
             if (head.z > 1 || feet.z > 1) continue;
 
             const sx = (head.x * 0.5 + 0.5) * w;
@@ -221,12 +227,10 @@ window.RustModMenu = (() => {
             const boxH = Math.max(20, syBot - syTop);
             const boxW = boxH * 0.5;
 
-            // Рамка
             espCtx.strokeStyle = '#00ff88';
             espCtx.lineWidth = 1.8;
             espCtx.strokeRect(sx - boxW / 2, syTop, boxW, boxH);
 
-            // Линия-трассер от низа экрана
             espCtx.beginPath();
             espCtx.moveTo(w / 2, h);
             espCtx.lineTo(sx, syBot);
@@ -234,7 +238,6 @@ window.RustModMenu = (() => {
             espCtx.lineWidth = 1;
             espCtx.stroke();
 
-            // Имя и дистанция
             espCtx.fillStyle = '#00ff88';
             espCtx.font = 'bold 11px monospace';
             espCtx.textAlign = 'center';
@@ -242,7 +245,6 @@ window.RustModMenu = (() => {
         }
     }
 
-    // 5. Основной цикл обновления (движение, HUD, ESP)
     let lastTick = performance.now(), frames = 0, fps = 60;
     function devLoop(now) {
         const dt = Math.min((now - lastTick) / 1000, 0.05);
@@ -254,10 +256,7 @@ window.RustModMenu = (() => {
             frames = 0;
         }
 
-        // Проверяем, что открыто старое меню (чтобы не двигаться при открытом инвентаре/меню)
-        const isPointerLocked = !!document.pointerLockElement;
-
-        if (activeCamera && isPointerLocked) {
+        if (activeCamera && document.pointerLockElement && !isOpen) {
             const forward = new THREE.Vector3();
             activeCamera.getWorldDirection(forward);
             if (!dev.flyMode) forward.y = 0;
@@ -292,13 +291,29 @@ window.RustModMenu = (() => {
         requestAnimationFrame(devLoop);
     }
 
-    function init() {
+    function open() {
+        buildUI();
+        isOpen = true;
+        panelEl.style.display = 'flex';
+        if (document.pointerLockElement) document.exitPointerLock();
+    }
+
+    function close() {
+        isOpen = false;
+        if (panelEl) panelEl.style.display = 'none';
+        if (deps?.canLockPointer?.()) document.body.requestPointerLock();
+    }
+
+    function toggle() { isOpen ? close() : open(); }
+
+    function init(config) {
+        deps = config || deps || {
+            isGameStarted: () => true,
+            canLockPointer: () => true
+        };
         hookThreeJS();
         setupOverlayAndHUD();
-        injectIntoExistingModMenu();
-        // На случай, если DOM старого меню создаётся после старта игры
-        setInterval(injectIntoExistingModMenu, 1000);
-
+        disableLegacyModMenu();
         if (!window.__rustDevLoopStarted) {
             window.__rustDevLoopStarted = true;
             requestAnimationFrame(devLoop);
@@ -307,13 +322,42 @@ window.RustModMenu = (() => {
 
     hookThreeJS();
     if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
+        window.addEventListener('DOMContentLoaded', () => init(deps));
     } else {
-        init();
+        init(deps);
     }
 
-    window.addEventListener('keydown', e => keysHeld.add(e.code), true);
+    window.addEventListener('keydown', e => {
+        keysHeld.add(e.code);
+
+        // Блокируем открытие старого меню на клавишу M
+        if (e.code === 'KeyM' && document.activeElement?.tagName !== 'INPUT') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            disableLegacyModMenu();
+            return;
+        }
+
+        if (e.code === 'Escape' && isOpen) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            close();
+            return;
+        }
+
+        if (document.activeElement?.tagName === 'INPUT') return;
+
+        if (e.key && e.key.length === 1) {
+            secretBuffer = (secretBuffer + e.key.toLowerCase()).slice(-15);
+            if (secretBuffer.endsWith('yaymenu')) {
+                secretBuffer = '';
+                if (!espCanvas) init(deps);
+                toggle();
+            }
+        }
+    }, true);
+
     window.addEventListener('keyup', e => keysHeld.delete(e.code), true);
 
-    return { init, getDevState: () => dev };
+    return { init, open, close, toggle, isOpen: () => isOpen, getDevState: () => dev };
 })();
