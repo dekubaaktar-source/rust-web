@@ -239,10 +239,55 @@
         @media (orientation: portrait) {
             body.touch #rotate-hint { display: flex; position: fixed; inset: 0; z-index: 200; background: #121212; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; }
         }
+        .x-btn { width: 40px; height: 40px; flex-shrink: 0; border: 1px solid #777; border-radius: 6px; background: #ce422b; color: #fff; font: bold 20px/1 sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .x-corner { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 5; }
+        #wheel-close { position: fixed; display: none; z-index: 81; }
+        body.touch #wheel-close.show { display: flex; }
+        #chat-bar { position: fixed; display: none; z-index: 48; right: 12px; top: 56px; gap: 8px; }
+        #chat-bar.show { display: flex; }
+        #chat-send { background: #4c7a2e; }
+        #menu-tools { position: fixed; top: 10px; right: 12px; display: flex; gap: 8px; z-index: 3; }
+        #menu-tools button:not(.x-btn) { height: 40px; background: #2b2b2b; color: #fff; border: 1px solid #555; border-radius: 6px; padding: 0 14px; cursor: pointer; font-weight: bold; }
+        #main-menu .header { margin-top: 36px; }
+        #settings-screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 120; background: rgba(0,0,0,0.75); pointer-events: auto; }
+        .set-box { width: 520px; max-width: 94vw; max-height: 92vh; display: flex; flex-direction: column; background: #1c1b19; border: 1px solid #ce422b; border-radius: 6px; color: #ddd; font-size: 13px; }
+        .set-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 16px; font-weight: bold; border-bottom: 1px solid #333; }
+        #set-body { overflow-y: auto; padding: 4px 16px 14px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+        #set-body h4 { margin: 14px 0 4px; color: #e67e22; }
+        .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; border-bottom: 1px solid #2a2a2a; }
+        .set-row input[type=range] { width: 170px; touch-action: none; }
+        .set-row input[type=checkbox] { width: 22px; height: 22px; }
+        .set-row select { background: #111; color: #fff; border: 1px solid #555; padding: 6px; }
+        .set-row b { display: inline-block; width: 42px; text-align: right; }
+        .set-btn { width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 4px; background: #4a463f; color: #fff; font-weight: bold; cursor: pointer; }
+        #layout-bar { position: fixed; display: none; z-index: 302; top: 8px; left: 50%; transform: translateX(-50%); gap: 8px; align-items: center; background: #1c1b19; border: 1px solid #ffd21f; border-radius: 6px; padding: 8px 10px; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: auto; }
+        #layout-bar button { border: 0; border-radius: 4px; padding: 10px 12px; font-weight: bold; color: #fff; background: #4a463f; }
+        #t-run { left: calc(190px + env(safe-area-inset-left)); bottom: 118px; width: 48px; height: 48px; }
+        #t-fire2 { left: calc(22px + env(safe-area-inset-left)); bottom: 185px; width: 60px; height: 60px; font-size: 24px; }
+        #t-run.on { background: rgba(230,170,20,0.75); }
+        #touch-ui .t-btn { transform: scale(var(--btn-scale, 1)); opacity: var(--btn-alpha, 1); }
+        #touch-ui #t-top .t-btn { transform: none; width: 32px; height: 32px; font-size: 15px; }
+        #t-stick { transform: scale(var(--joy-scale, 1)); opacity: var(--btn-alpha, 1); }
+        body.touch #compass { max-width: 36vw; }
+        body.touch.overlay-open :is(#t-run, #t-fire2, #t-top) { display: none !important; }
+        body.lefty #t-attack { right: auto; left: calc(22px + env(safe-area-inset-left)); }
+        body.lefty #t-alt { right: auto; left: calc(112px + env(safe-area-inset-left)); }
+        body.lefty #t-jump { right: auto; left: calc(22px + env(safe-area-inset-left)); }
+        body.lefty #t-reload { right: auto; left: calc(94px + env(safe-area-inset-left)); }
+        body.lefty #t-mark { right: auto; left: calc(158px + env(safe-area-inset-left)); }
+        body.lefty #t-use { left: 30%; }
+        body.lefty #t-stick { left: calc(100% - 100px); }
+        body.lefty #t-run { left: auto; right: calc(190px + env(safe-area-inset-right)); }
+        body.lefty #t-fire2 { left: auto; right: calc(22px + env(safe-area-inset-right)); }
+        body.layout-edit #touch-ui { display: block !important; z-index: 300; pointer-events: auto; background: rgba(0,0,0,0.88); }
+        body.layout-edit #t-top { display: none !important; }
+        body.touch.layout-edit :is(#t-stick, #t-attack, #t-alt, #t-jump, #t-reload, #t-mark, #t-use, #t-run, #t-fire2) { display: flex !important; pointer-events: auto; touch-action: none; outline: 1px dashed #ffd21f; }
+        body.layout-edit #layout-bar { display: flex; }
     </style>
 </head>
 <body>
     <div id="main-menu">
+        <div id="menu-tools"><button id="menu-settings">⚙ Настройки</button><button class="x-btn" id="menu-resume" style="display:none" title="Вернуться в игру">✕</button></div>
         <div class="header">
             <div class="logo">RUST <span>WEB</span></div>
             <div class="nick-box"><span style="color:#aaa;font-size:14px;">Ник:</span><input type="text" id="nickname-input" maxlength="16" value="Naked"></div>
@@ -297,18 +342,25 @@
         <div class="t-btn" id="t-jump">⤴<small>ПРЫЖОК</small></div>
         <div class="t-btn" id="t-reload">⟳<small>R</small></div>
         <div class="t-btn" id="t-mark">📍</div>
+        <div class="t-btn" id="t-run">🏃<small>БЕГ</small></div>
+        <div class="t-btn" id="t-fire2">💥</div>
         <div class="t-btn" id="t-use">✋<small>ВЗЯТЬ</small></div>
         <div id="t-top">
             <div class="t-btn" data-key="Tab">🎒</div><div class="t-btn" data-key="KeyQ">🔨</div><div class="t-btn" data-key="KeyG">🗺️</div>
-            <div class="t-btn" data-key="Enter">💬</div><div class="t-btn" data-key="KeyM">🛠</div><div class="t-btn" data-key="KeyP">☰</div>
+            <div class="t-btn" data-key="Enter">💬</div><div class="t-btn" data-key="KeyM">🛠</div><div class="t-btn" data-key="KeyP">☰</div><div class="t-btn" data-key="Settings">⚙</div>
         </div>
     </div>
+    <button class="x-btn x-corner" id="wheel-close" data-close="wheel">✕</button>
+    <div id="chat-bar"><button class="x-btn" id="chat-send">➤</button><button class="x-btn" data-close="chat">✕</button></div>
+    <div id="layout-bar"><span>Перетащи кнопки пальцем</span><button id="layout-reset">Сбросить</button><button id="layout-done" style="background:#4c7a2e;">✔ Готово</button></div>
+    <div id="settings-screen"><div class="set-box"><div class="set-head"><span>⚙ НАСТРОЙКИ</span><button class="x-btn" data-close="settings">✕</button></div><div id="set-body"></div></div></div>
     <div id="touch-item-bar"><span id="touch-item-name"></span><button data-act="equip">Надеть / в пояс</button><button data-act="drop">Выбросить</button><button data-act="cancel">✕</button></div>
     <div id="rotate-hint">📱↻<br>Поверни телефон горизонтально</div>
 
     <div id="map-screen">
+        <button class="x-btn x-corner" data-close="map">✕</button>
         <div class="map-wrapper">
-            <div class="map-header"><span>🗺️ КАРТА ОСТРОВА (900x900)</span><span style="color:#888;">[G] Закрыть</span></div>
+            <div class="map-header"><span>🗺️ КАРТА ОСТРОВА (900x900)</span><span style="color:#888;">[G]</span></div>
             <canvas id="map-canvas" width="520" height="520"></canvas>
             <div class="map-help">ЛКМ или ПКМ — поставить метку, клик по метке — убрать (до 5). В игре: колёсико мыши — метка туда, куда смотришь.</div>
             <div style="margin-top:8px;font-size:12px;color:#aaa;">▲ Вы &nbsp;|&nbsp; <span style="color:#4caf50;">● Тиммейты</span> &nbsp;|&nbsp; <span style="color:#b89c72;">━ Дороги</span> &nbsp;|&nbsp; <span style="color:#e67e22;">⌂ Хижины с лутом</span> &nbsp;|&nbsp; <span style="color:#d23b2b;">■ РТ Заправка</span> &nbsp;|&nbsp; <span style="color:#ffcc00;">☢ РТ АЭС</span></div>
@@ -316,6 +368,7 @@
     </div>
 
     <div id="inventory-screen">
+        <button class="x-btn x-corner" data-close="inv">✕</button>
         <div class="top-tabs-bar" id="top-tabs-bar">
             <button class="top-tab-btn active" id="btn-tab-inv">🎒 Инвентарь <span class="key-hint">TAB</span></button>
             <button class="top-tab-btn" id="btn-tab-craft">🔨 Крафт <span class="key-hint">Q</span></button>
@@ -403,8 +456,8 @@
 
     <div id="mod-menu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:55;align-items:center;justify-content:center;">
         <div style="width:660px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;background:rgba(26,26,26,0.97);border:1px solid #ce422b;border-radius:3px;padding:16px;color:#ccc;">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-weight:bold;"><span style="color:#ce422b;">МОД-МЕНЮ</span><span style="color:#888;">[M] Закрыть</span></div>
-            <div style="font-size:12px;color:#999;margin-bottom:10px;">ЛКМ — взять предмет (ресурсы по 100) · Shift+ЛКМ — ресурсы по 1000</div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-weight:bold;"><span style="color:#ce422b;">МОД-МЕНЮ</span><button class="x-btn" data-close="mod">✕</button></div>
+            <div style="font-size:12px;color:#999;margin-bottom:10px;">ЛКМ — взять предмет (ресурсы по 100) · Shift+ЛКМ — ресурсы по 1000 <label style="margin-left:10px;color:#fff;"><input type="checkbox" id="mod-many"> давать по 1000</label></div>
             <div id="mod-grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;overflow-y:auto;"></div>
         </div>
     </div>
@@ -989,7 +1042,14 @@ const channel = (() => {
     connect();
     return api;
 })();
-        const isTouch = /[?&]touch=1/.test(location.search) || Boolean(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+        const SETTINGS_KEY = 'rustweb_controls';
+        const DEFAULT_SETTINGS = { touchMode: 'auto', mouseSens: 1, touchSens: 1, aimSens: 1, invertY: false, btnScale: 1, btnAlpha: 1, joyScale: 1, joyFixed: false, autoSprint: true, aimHold: false, leftFire: false, lefty: false, vibrate: true, layout: {} };
+        const settings = { ...DEFAULT_SETTINGS, layout: {} };
+        try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) {}
+        const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} };
+        let isModOpen = false, isSettingsOpen = false, touchApi = null;
+        const pinOpen = () => Boolean(window.RustBuilding && RustBuilding.isPinOpen && RustBuilding.isPinOpen());
+        const isTouch = settings.touchMode === 'on' || settings.touchMode !== 'off' && (/[?&]touch=1/.test(location.search) || Boolean(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches));
         const remotePlayers = new Map(), serverOnlineTrackers = { vanilla: new Map(), '2x': new Map() };
 
         const scene = new THREE.Scene();
@@ -4466,7 +4526,6 @@ const channel = (() => {
         $('respawn-btn').onclick = () => { deathScreen.style.display = 'none'; spawnPlayer(); document.body.requestPointerLock(); };
 
         // ═════════ МОД-МЕНЮ ═════════
-        let isModOpen = false;
         function giveModItem(name, many) {
             const amount = isStackable(name) ? (many ? MAX_STACK : 100) : 1;
             const ok = addItemToInventory(name, amount, GUNS[name]?.mag);
@@ -4477,7 +4536,7 @@ const channel = (() => {
         $('mod-grid').onmousedown = e => {
             e.stopPropagation(); e.preventDefault();
             const cell = e.target.closest('[data-item]');
-            if (cell && e.button === 0 && !isDead) giveModItem(cell.dataset.item, e.shiftKey);
+            if (cell && e.button === 0 && !isDead) giveModItem(cell.dataset.item, e.shiftKey || $('mod-many').checked);
         };
         function setModMenu(open, relock = true) {
             if (open === isModOpen) return;
@@ -4505,7 +4564,9 @@ const channel = (() => {
         }
 
         window.onkeydown = e => {
+            if (isSettingsOpen) { if (e.code === 'Escape') setSettings(false); return; }
             keys[e.code] = true;
+            if (e.code === 'Escape') { for (const name of ['inv', 'map', 'chat']) closeScreen(name, false); }
             if (e.code === 'KeyM' && isGameStarted && !isDead && !isChatOpen && mainMenu.style.display !== 'flex') { e.preventDefault(); setModMenu(!isModOpen); return; }
             if (isModOpen) {
                 if (e.code === 'Escape') setModMenu(false);
@@ -4596,8 +4657,8 @@ const channel = (() => {
         document.onmousemove = e => {
             if (isTouch && !e.virtual) return;   // браузер телефона сам шлёт «мышь» после касания
             if (!document.pointerLockElement || isDead || isInvOpen || isMapOpen || isChatOpen) return;
-            const sens = 0.002 * (1 - aimBlend * 0.4);
-            yaw -= e.movementX * sens; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch - e.movementY * sens));
+            const sens = 0.002 * settings.mouseSens * (1 - aimBlend * 0.4) * (1 + (settings.aimSens - 1) * aimBlend);
+            yaw -= e.movementX * sens; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch - e.movementY * sens * (settings.invertY ? -1 : 1)));
             camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
         };
 
@@ -5025,14 +5086,27 @@ const channel = (() => {
             const mouse = (type, button) => document['onmouse' + type]({ button, virtual: true, preventDefault: noop });
             const keyDown = code => window.onkeydown({ code, preventDefault: noop });
             const keyUp = code => window.onkeyup({ code });
-            const playing = () => isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen && mainMenu.style.display === 'none';
+            const playing = () => isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen && !isSettingsOpen && !pinOpen() && mainMenu.style.display === 'none';
             const wheelOpen = () => Boolean(window.RustBuilding && RustBuilding.isWheelOpen());
             function look(dx, dy) {
                 if (!playing() || wheelOpen()) return;
-                const sens = 0.0052 * (1 - aimBlend * 0.5);
-                yaw -= dx * sens; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch - dy * sens));
+                const sens = 0.0052 * settings.touchSens * (1 - aimBlend * 0.5) * (1 + (settings.aimSens - 1) * aimBlend);
+                yaw -= dx * sens; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch - dy * sens * (settings.invertY ? -1 : 1)));
                 camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
             }
+
+            // расстановка кнопок: позиция хранится как доля экрана (центр кнопки)
+            const MOVABLE = ['t-stick', 't-attack', 't-alt', 't-jump', 't-reload', 't-mark', 't-use', 't-run', 't-fire2'];
+            const editing = () => document.body.classList.contains('layout-edit');
+            function placeButton(id) {
+                const el = $(id), pos = settings.layout[id];
+                if (!pos) { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; return; }
+                const centered = id === 't-stick';   // у джойстика центр уже задан отступом
+                const size = centered ? [0, 0] : [parseFloat(getComputedStyle(el).width) || 56, parseFloat(getComputedStyle(el).height) || 56];
+                el.style.left = (pos.x * innerWidth - size[0] / 2) + 'px'; el.style.top = (pos.y * innerHeight - size[1] / 2) + 'px';
+                el.style.right = el.style.bottom = 'auto';
+            }
+            let runLock = false;
 
             // джойстик: палец в левой нижней части экрана; обзор — в любом другом свободном месте
             const stick = $('t-stick'), knob = $('t-knob');
@@ -5041,17 +5115,28 @@ const channel = (() => {
                 const len = Math.hypot(dx, dy), k = len > 46 ? 46 / len : 1;
                 knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
                 keys['KeyW'] = dy < -16; keys['KeyS'] = dy > 16; keys['KeyA'] = dx < -18; keys['KeyD'] = dx > 18;
-                keys['ShiftLeft'] = dy < -62;   // увёл палец далеко вверх — бег
+                keys['ShiftLeft'] = runLock && keys['KeyW'] || settings.autoSprint && dy < -62;   // палец далеко вверх — бег
                 stick.classList.toggle('sprint', keys['ShiftLeft']);
             }
-            function endStick() { move = null; setStick(0, 0); stick.style.left = stick.style.top = ''; }
+            function endStick() { move = null; setStick(0, 0); placeButton('t-stick'); }
+            function startsStick(t) {
+                if (settings.joyFixed) { const r = stick.getBoundingClientRect(); return Math.hypot(t.clientX - r.left - r.width / 2, t.clientY - r.top - r.height / 2) < r.width * 0.9; }
+                const side = settings.lefty ? t.clientX > innerWidth * 0.6 : t.clientX < innerWidth * 0.4;
+                return side && t.clientY > innerHeight * 0.35;
+            }
             const surface = renderer.domElement;
             surface.addEventListener('touchstart', e => {
                 e.preventDefault();
                 for (const t of e.changedTouches) {
-                    if (!move && playing() && t.clientX < innerWidth * 0.4 && t.clientY > innerHeight * 0.35) {
-                        move = { id: t.identifier, x: t.clientX, y: t.clientY };
-                        stick.style.left = t.clientX + 'px'; stick.style.top = t.clientY + 'px';
+                    if (!move && playing() && startsStick(t)) {
+                        if (settings.joyFixed) {
+                            const r = stick.getBoundingClientRect();
+                            move = { id: t.identifier, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+                            setStick(t.clientX - move.x, t.clientY - move.y);
+                        } else {
+                            move = { id: t.identifier, x: t.clientX, y: t.clientY };
+                            stick.style.left = t.clientX + 'px'; stick.style.top = t.clientY + 'px'; stick.style.right = stick.style.bottom = 'auto';
+                        }
                     } else if (!view) view = { id: t.identifier, x: t.clientX, y: t.clientY };
                 }
             }, { passive: false });
@@ -5077,15 +5162,21 @@ const channel = (() => {
                     e.preventDefault();
                     if (finger) return;
                     const t = e.changedTouches[0]; finger = { id: t.identifier, x: t.clientX, y: t.clientY };
-                    el.classList.add('down'); press();
+                    if (editing()) return;
+                    el.classList.add('down'); if (settings.vibrate) navigator.vibrate?.(12); press();
                 }, { passive: false });
                 el.addEventListener('touchmove', e => {
                     e.preventDefault();
+                    if (editing()) {
+                        const t = e.changedTouches[0];
+                        if (MOVABLE.includes(el.id)) { settings.layout[el.id] = { x: Math.max(0.04, Math.min(0.96, t.clientX / innerWidth)), y: Math.max(0.08, Math.min(0.94, t.clientY / innerHeight)) }; placeButton(el.id); }
+                        return;
+                    }
                     for (const t of e.changedTouches) if (finger && t.identifier === finger.id) { look(t.clientX - finger.x, t.clientY - finger.y); finger.x = t.clientX; finger.y = t.clientY; }
                 }, { passive: false });
                 const end = e => {
                     e.preventDefault();
-                    for (const t of e.changedTouches) if (finger && t.identifier === finger.id) { finger = null; el.classList.remove('down'); release(); }
+                    for (const t of e.changedTouches) if (finger && t.identifier === finger.id) { finger = null; el.classList.remove('down'); if (!editing()) release(); else saveSettings(); }
                 };
                 el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', end, { passive: false });
             }
@@ -5095,12 +5186,16 @@ const channel = (() => {
             hold($('t-alt'), () => {
                 const name = getActiveHeldItemName();
                 if (!playing() || name === 'План постройки' || name === 'Киянка') return;
-                if (GUNS[name]) aimHeld = !aimHeld; else mouse('down', 2);
+                if (GUNS[name]) aimHeld = settings.aimHold ? true : !aimHeld; else mouse('down', 2);
             }, () => {
+                if (settings.aimHold && GUNS[getActiveHeldItemName()]) aimHeld = false;
                 const name = getActiveHeldItemName();
                 // круг открываем, когда палец уже отпущен: дальше пальцем выбирают сектор
                 if (playing() && (name === 'План постройки' || name === 'Киянка')) mouse('down', 2);
             });
+            hold($('t-fire2'), () => { if (playing() && !wheelOpen()) mouse('down', 0); }, () => mouse('up', 0));
+            hold($('t-run'), () => { runLock = !runLock; $('t-run').classList.toggle('on', runLock); keys['ShiftLeft'] = runLock && Boolean(keys['KeyW']); });
+            hold(stick, noop);
             hold($('t-jump'), () => keyDown('Space'), () => keyUp('Space'));
             hold($('t-reload'), () => { keyDown('KeyR'); keyUp('KeyR'); });
             hold($('t-mark'), () => { if (playing()) markLookPoint(); });
@@ -5109,6 +5204,7 @@ const channel = (() => {
                 const code = el.dataset.key;
                 if (!isGameStarted || isDead || wheelOpen()) return;
                 endStick();
+                if (code === 'Settings') { setSettings(true); return; }
                 if (code === 'Enter' && isChatOpen) { chatInput.onkeydown({ key: 'Enter' }); chatInput.blur(); isChatOpen = false; chatInput.style.display = 'none'; document.body.requestPointerLock(); return; }
                 if (isModOpen && code !== 'KeyM') setModMenu(false, false);
                 keyDown(code); keyUp(code);
@@ -5192,17 +5288,124 @@ const channel = (() => {
             // свернули игру — отпускаем джойстик и кнопки
             document.addEventListener('visibilitychange', () => { if (document.hidden) { endStick(); view = null; aimHeld = false; triggerHeld = false; } });
 
+            let lastHeld = null;
+            function labelButtons(name) {
+                if (name === lastHeld) return;
+                lastHeld = name;
+                const gun = Boolean(GUNS[name]), wheel = name === 'План постройки' || name === 'Киянка';
+                const deploy = Boolean(window.RustBuilding && RustBuilding.isDeployableName(name));
+                const [icon, text] = gun ? ['🔫', 'ОГОНЬ'] : name === 'Лук' ? ['🏹', 'ТЯНУТЬ'] : name === 'План постройки' || deploy || name === 'Печка' ? ['🧱', 'СТАВИТЬ'] :
+                    name === 'Сачель' ? ['🧨', 'КИНУТЬ'] : name === 'Бинт' || name === 'Шприц' ? ['✚', 'ЛЕЧИТЬ'] : ['✊', 'УДАР'];
+                $('t-attack').innerHTML = `${icon}<small>${text}</small>`;
+                $('t-alt').innerHTML = gun ? '🎯<small>ПРИЦЕЛ</small>' : wheel ? '◎<small>МЕНЮ</small>' : '🔥<small>ПКМ</small>';
+                $('t-alt').style.visibility = gun || wheel || name === 'Факел' ? '' : 'hidden';
+                const rotate = name === 'План постройки' || deploy;
+                $('t-reload').innerHTML = rotate ? '⟳<small>ПОВОРОТ</small>' : '⟳<small>ЗАРЯД</small>';
+                $('t-reload').style.visibility = gun || rotate ? '' : 'hidden';
+            }
+            function applyTouchSettings() {
+                rootStyle.setProperty('--btn-scale', settings.btnScale); rootStyle.setProperty('--btn-alpha', settings.btnAlpha); rootStyle.setProperty('--joy-scale', settings.joyScale);
+                document.body.classList.toggle('lefty', settings.lefty);
+                MOVABLE.forEach(placeButton);
+            }
+            window.addEventListener('resize', applyTouchSettings);
+            touchApi = { apply: applyTouchSettings, release: () => { endStick(); view = null; aimHeld = false; triggerHeld = false; } };
+            applyTouchSettings();
+
             return function updateTouch() {
                 const active = isGameStarted && mainMenu.style.display === 'none' && !isDead;
                 $('touch-ui').style.display = active ? 'block' : 'none';
-                document.body.classList.toggle('overlay-open', isInvOpen || isMapOpen || isModOpen || isChatOpen || wheelOpen());
+                document.body.classList.toggle('overlay-open', isInvOpen || isMapOpen || isModOpen || isChatOpen || isSettingsOpen || pinOpen() || wheelOpen());
+                labelButtons(getActiveHeldItemName());
+                $('t-fire2').style.display = settings.leftFire ? 'flex' : 'none';
                 if (!isInvOpen && picked) unpick();
                 if (!playing() && move) endStick();
-                if (active && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen && !wheelOpen() && !document.pointerLockElement) document.body.requestPointerLock();
+                if (active && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen && !isSettingsOpen && !pinOpen() && !wheelOpen() && !document.pointerLockElement) document.body.requestPointerLock();
                 $('t-use').style.display = active && lookedAtTarget ? 'flex' : 'none';
             };
         }
         const updateTouch = isTouch ? setupTouch() : null;
+
+        // ═════════ НАСТРОЙКИ И КРЕСТИКИ ═════════
+        function settingsRows() {
+            const range = (key, label, min, max) => `<label class="set-row"><span>${label}</span><span><input type="range" data-set="${key}" min="${min}" max="${max}" step="0.05" value="${settings[key]}"><b>${Math.round(settings[key] * 100)}%</b></span></label>`;
+            const check = (key, label) => `<label class="set-row"><span>${label}</span><input type="checkbox" data-set="${key}" ${settings[key] ? 'checked' : ''}></label>`;
+            const mode = [['auto', 'Авто'], ['on', 'Включено'], ['off', 'Выключено']].map(([v, t]) => `<option value="${v}" ${settings.touchMode === v ? 'selected' : ''}>${t}</option>`).join('');
+            return `<h4>Обзор</h4>` + (isTouch ? range('touchSens', 'Чувствительность пальцем', 0.3, 2.5) : range('mouseSens', 'Чувствительность мыши', 0.3, 2.5)) +
+                range('aimSens', 'Чувствительность в прицеле', 0.3, 1.5) + check('invertY', 'Инверсия по вертикали') +
+                `<h4>Телефон</h4><label class="set-row"><span>Управление для телефона<br><small style="color:#888;">после смены игра перезагрузится</small></span><select data-set="touchMode">${mode}</select></label>` +
+                (isTouch ? range('btnScale', 'Размер кнопок', 0.6, 1.5) + range('btnAlpha', 'Видимость кнопок', 0.3, 1) + range('joyScale', 'Размер джойстика', 0.7, 1.5) +
+                    check('joyFixed', 'Джойстик на одном месте') + check('autoSprint', 'Бег, если увести джойстик далеко вверх') + check('aimHold', 'Прицел только пока держишь кнопку') +
+                    check('leftFire', 'Вторая кнопка огня') + check('lefty', 'Режим для левши') + check('vibrate', 'Вибрация кнопок') +
+                    `<button class="set-btn" id="set-layout">✥ Расставить кнопки по экрану</button>` : '') +
+                `<button class="set-btn" id="set-reset">Сбросить настройки</button>`;
+        }
+        function renderSettings() { $('set-body').innerHTML = settingsRows(); }
+        function setSettings(open) {
+            if (open === isSettingsOpen) return;
+            if (open) {
+                if (isModOpen) setModMenu(false, false);
+                closeScreen('inv', false); closeScreen('map', false); closeScreen('chat', false);
+                isSettingsOpen = true; renderSettings();
+                touchApi?.release(); for (const k in keys) keys[k] = false;
+                isDrawingBow = false; bowCharge = 0; bowChargeBar.style.display = 'none';
+                if (document.pointerLockElement) document.exitPointerLock();
+            } else {
+                isSettingsOpen = false;
+                if (isGameStarted && !isDead && mainMenu.style.display === 'none') document.body.requestPointerLock();
+            }
+            $('settings-screen').style.display = open ? 'flex' : 'none';
+        }
+        $('set-body').addEventListener('input', e => {
+            const key = e.target.dataset.set;
+            if (!key) return;
+            settings[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? Number(e.target.value) : e.target.value;
+            if (e.target.type === 'range') e.target.nextElementSibling.textContent = Math.round(settings[key] * 100) + '%';
+            if (key === 'lefty') settings.layout = {};
+            saveSettings(); touchApi?.apply();
+            if (key === 'touchMode') { saveGame(); location.reload(); }
+        });
+        $('set-body').addEventListener('click', e => {
+            if (e.target.id === 'set-layout') { setSettings(false); isSettingsOpen = true; document.exitPointerLock(); document.body.classList.add('layout-edit'); touchApi.apply(); }
+            if (e.target.id === 'set-reset') {
+                const mode = settings.touchMode;
+                Object.assign(settings, DEFAULT_SETTINGS, { layout: {}, touchMode: mode });
+                saveSettings(); touchApi?.apply(); renderSettings();
+            }
+        });
+        $('layout-reset').onclick = () => { settings.layout = {}; saveSettings(); touchApi.apply(); };
+        $('layout-done').onclick = () => { document.body.classList.remove('layout-edit'); saveSettings(); $('settings-screen').style.display = 'flex'; renderSettings(); };
+
+        function closeScreen(name, relock = true) {
+            const lock = () => { if (relock && isGameStarted && !isDead) document.body.requestPointerLock(); };
+            if (name === 'inv' && isInvOpen) { isInvOpen = false; closeLootPanel(); invScreen.style.display = 'none'; lock(); }
+            else if (name === 'map' && isMapOpen) { isMapOpen = false; mapScreen.style.display = 'none'; lock(); }
+            else if (name === 'chat' && isChatOpen) { isChatOpen = false; chatInput.blur(); chatInput.style.display = 'none'; lock(); }
+            else if (name === 'mod') setModMenu(false, relock);
+            else if (name === 'settings') setSettings(false);
+            else if (name === 'wheel' && window.RustBuilding && RustBuilding.isWheelOpen()) {
+                // «выбор в центре» = отмена
+                const r = $('rust-wheel-overlay').getBoundingClientRect();
+                $('rust-wheel-overlay').onmousemove({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+                RustBuilding.closeWheelAndApply();
+            }
+        }
+        for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click', e => { e.stopPropagation(); closeScreen(button.dataset.close); });
+        $('chat-send').onclick = () => { chatInput.onkeydown({ key: 'Enter' }); closeScreen('chat'); };
+        $('menu-settings').onclick = () => setSettings(true);
+        $('menu-resume').onclick = () => { mainMenu.style.display = 'none'; gameUI.style.display = 'block'; if (!isDead) document.body.requestPointerLock(); };
+        // крестик на окне кодового замка (само окно создаёт building.js)
+        const pinBox = document.querySelector('#rust-pin-modal .pin-box');
+        if (pinBox) {
+            const x = document.createElement('button'); x.className = 'x-btn'; x.textContent = '✕'; x.style.cssText = 'margin:0 0 8px auto;';
+            x.onclick = () => $('pin-cancel-btn').click(); pinBox.prepend(x);
+        }
+        // кнопки, которые зависят от открытых окон
+        setInterval(() => {
+            $('chat-bar').classList.toggle('show', isChatOpen);
+            $('wheel-close').classList.toggle('show', Boolean(window.RustBuilding && RustBuilding.isWheelOpen()));
+            $('menu-resume').style.display = isGameStarted && !isDead ? 'flex' : 'none';
+        }, 100);
 
         const clock = new THREE.Clock();
         let lastLookCheck = 0, lastMapDraw = 0;
