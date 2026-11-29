@@ -3493,16 +3493,19 @@ const channel = (() => {
         }
         const SACK_LIFETIME = 5 * 60 * 1000;
         function dropBarrelSack(g) {
-            const items = new Array(24).fill(null);
-            items[0] = { name: 'Металл', count: 10 * gatherRate }; items[1] = { name: 'Стрела', count: 3 };
+            const loot = [{ name: 'Металл', count: 10 * gatherRate }, { name: 'Стрела', count: 3 }];
             const a = Math.random() * Math.PI * 2;
-            const sack = { id: `sack_${g.userData.id}_${Date.now()}`, kind: 'sack', title: 'Мешок из бочки', x: g.position.x, z: g.position.z, y: g.position.y, rotY: a, items, expires: Date.now() + SACK_LIFETIME };
-            spawnWorldContainer(sack);
-            channel.postMessage({ type: 'spawn_container', server: currentServerId, id: myId, container: sack });
+            loot.forEach((item, i) => {
+                const side = i ? -0.32 : 0.32;   // мешочки лежат рядом, а не друг в друге
+                const drop = { id: `drop_${g.userData.id}_${i}_${Date.now()}`, item, x: g.position.x + Math.cos(a) * side, z: g.position.z + Math.sin(a) * side, expires: Date.now() + SACK_LIFETIME };
+                spawnDroppedItem(drop);
+                channel.postMessage({ type: 'spawn_drop', server: currentServerId, id: myId, drop });
+            });
         }
-        // нетронутые мешки пропадают через 5 минут, чтобы не копились в сохранении
+        // нетронутые мешочки из бочек пропадают через 5 минут, чтобы не копились в сохранении
         function expireSacks(now = Date.now()) {
             for (const c of [...worldContainers.values()]) if (c.expires && now > c.expires) removeWorldContainer(c.id);
+            for (const d of [...droppedItems.values()]) if (d.expires && now > d.expires) removeDroppedItem(d.id);
         }
         function buildSack(group) {
             const cloth = mat(0x8c8660, 1), dark = mat(0x6e5c3c, 1);
@@ -4444,7 +4447,7 @@ const channel = (() => {
             return {
                 pieces: piecesList().map(({ id, type, tier, x, y, z, rotY, isOpen, lock, hp }) => ({ id, type, tier, x, y, z, rotY, isOpen, lock, hp })),
                 containers: [...worldContainers.values()].map(({ mesh, fire, spawnItems, burner, on, ...data }) => ({ ...data, y: mesh.position.y })),
-                drops: [...droppedItems.values()].map(({ id, item, x, z }) => ({ id, item, x, z })),
+                drops: [...droppedItems.values()].map(({ id, item, x, z, expires }) => ({ id, item, x, z, expires })),
                 gone: [...goneLoot], rt: [...rtReload]
             };
         }
@@ -4950,12 +4953,12 @@ const channel = (() => {
         // null — этим инструментом такое не добыть. Булыжник (стартовый) добывает всё, но слабо.
         // Чего нет в таблице (пустые руки, ресурсы и т.п.) — тем ударить нельзя.
         const MELEE = {
-            'Булыжник': { player: 25, barrel: 12, tree: [6, 5], stone: [6, 5] },
-            'Топор': { player: 45, barrel: 20, tree: [14, 12], stone: null },
-            'Каменная кирка': { player: 35, barrel: 18, tree: null, stone: [22, 20] },
-            'Железный топор': { player: 55, barrel: 30, tree: [25, 22], stone: null },
-            'Железная кирка': { player: 45, barrel: 28, tree: null, stone: [34, 32] },
-            'Мачете': { player: 55, barrel: 25, tree: null, stone: null }
+            'Булыжник': { player: 25, barrel: 28, tree: [6, 5], stone: [6, 5] },
+            'Топор': { player: 45, barrel: 34, tree: [14, 12], stone: null },
+            'Каменная кирка': { player: 35, barrel: 34, tree: null, stone: [22, 20] },
+            'Железный топор': { player: 55, barrel: 50, tree: [25, 22], stone: null },
+            'Железная кирка': { player: 45, barrel: 50, tree: null, stone: [34, 32] },
+            'Мачете': { player: 55, barrel: 34, tree: null, stone: null }
         };
 
         document.onmousedown = e => {
