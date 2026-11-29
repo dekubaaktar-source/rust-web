@@ -330,6 +330,7 @@
             <div id="build-hp-name" style="font-size:12px;margin-bottom:3px;"></div>
             <div style="position:relative;height:18px;background:rgba(15,15,15,0.75);border:1px solid rgba(255,255,255,0.35);"><div id="build-hp-fill" style="height:100%;width:100%;"></div><span id="build-hp-text" style="position:absolute;inset:0;font-size:12px;line-height:18px;"></span></div>
         </div>
+        <div id="rt-timer" style="display:none;position:fixed;top:92px;left:50%;transform:translateX(-50%);font-size:11px;color:#ddd;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;"></div>
         <canvas id="compass" width="1040" height="84"></canvas>
         <div id="marker-layer"></div>
         <div id="ammo-hud" style="display:none;position:fixed;right:20px;bottom:62px;background:rgba(20,20,20,0.75);padding:7px 14px;border-radius:3px;color:#fff;font-weight:bold;font-size:20px;"></div>
@@ -357,7 +358,7 @@
     <button class="x-btn x-corner" id="wheel-close" data-close="wheel">✕</button>
     <div id="chat-bar"><button class="x-btn" id="chat-send">➤</button><button class="x-btn" data-close="chat">✕</button></div>
     <div id="layout-bar"><span>Перетащи кнопки пальцем</span><button id="layout-reset">Сбросить</button><button id="layout-done" style="background:#4c7a2e;">✔ Готово</button></div>
-    <div id="settings-screen"><div class="set-box"><div class="set-head"><span>⚙ НАСТРОЙКИ</span><button class="x-btn" data-close="settings">✕</button></div><div id="set-body"></div></div></div>
+    <div id="settings-screen"><div class="set-box"><div class="set-head"><span id="set-title">⚙ НАСТРОЙКИ</span><button class="x-btn" data-close="settings">✕</button></div><div id="set-body"></div></div></div>
     <div id="touch-item-bar"><span id="touch-item-name"></span><button data-act="equip">Надеть / в пояс</button><button data-act="drop">Выбросить</button><button data-act="cancel">✕</button></div>
     <div id="rotate-hint">📱↻<br>Поверни телефон горизонтально</div>
 
@@ -551,6 +552,7 @@
         };
         for (const [name, c] of Object.entries(CLOTHING)) ITEM_ICONS[name] = c.icon;
         Object.assign(ITEM_ICONS, { 'Ткань': '🧵', 'Бинт': '🩹', 'Сачель': '🧨' });
+        Object.assign(ITEM_ICONS, { 'Скрап': '🔩', 'Верстак': '🛠️' });
         Object.assign(ITEM_ICONS, { 'Железная руда': svgIcon('<path d="M4 22 L9 9 L19 5 L28 14 L26 25 L13 28 Z" fill="#5d5a57" stroke="#2c2a28"/><path d="M10 14 L15 11 L17 16 L12 18 Z M19 18 L25 16 L23 23 L18 22 Z M17 7 L22 11 L18 12 Z" fill="#c2703a"/>'), 'Серная руда': '💛', 'Сера': '🧂', 'Уголь': '⚫', 'Порох': '💥', 'Патрон': '🔸', 'Револьвер': '🔫', 'Печка': '🏭' });
         const clothingNames = set => Object.keys(CLOTHING).filter(n => CLOTHING[n].set === set);
         // в слот экипировки подходит только своя часть одежды
@@ -586,7 +588,7 @@
             }
         }
 
-        const STACKABLE_ITEMS = new Set(['Дерево', 'Камень', 'Стрела', 'Металл', 'Железная руда', 'Серная руда', 'Сера', 'Уголь', 'Порох', 'Патрон', 'Шприц', 'Ткань', 'Бинт', 'Сачель']);
+        const STACKABLE_ITEMS = new Set(['Дерево', 'Камень', 'Стрела', 'Металл', 'Железная руда', 'Серная руда', 'Сера', 'Уголь', 'Порох', 'Патрон', 'Шприц', 'Ткань', 'Бинт', 'Сачель', 'Скрап']);
         const isStackable = name => STACKABLE_ITEMS.has(name);
 
         const slotsData = { main: new Array(24).fill(null), wear: new Array(4).fill(null), hotbar: new Array(6).fill(null) };
@@ -657,6 +659,7 @@
             ['craft-metal-hatchet', 'Железный топор', 1, { 'Металл': 75, 'Дерево': 60 }, 'Кованый. Только для деревьев, почти вдвое быстрее каменного.'],
             ['craft-metal-pickaxe', 'Железная кирка', 1, { 'Металл': 90, 'Дерево': 60 }, 'Кованая. Только камень и руда, самая быстрая.'],
             ['craft-furnace', 'Печка', 1, { 'Камень': 100, 'Дерево': 50 }, 'ЛКМ — поставить, E — открыть. Плавит серную и железную руду, делает уголь.'],
+            ['craft-workbench', 'Верстак', 1, { 'Дерево': 200, 'Металл': 25 }, 'ЛКМ — поставить, E — изучать рецепты за скрап.'],
             ['craft-bandage', 'Бинт', 1, { 'Ткань': 4 }, 'ЛКМ с бинтом в руках — восстановить 20 здоровья.'],
             ['craft-satchel', 'Сачель', 1, { 'Порох': 100, 'Ткань': 50, 'Металл': 15 }, 'Взрывчатка. ЛКМ — бросить: прилипает и взрывается через 6 секунд. Урон получает только то, на что она прилипла: постройка, бочка, игрок или бот.'],
             ['craft-gunpowder', 'Порох', 10, { 'Сера': 15, 'Уголь': 10 }, 'Нужен для патронов. За раз получается 10.'],
@@ -667,6 +670,11 @@
             ['craft-iron-legs', 'Железные поножи', 1, { 'Металл': 55 }, 'Железная броня: защита 15%.'],
             ['craft-iron-boots', 'Железные ботинки', 1, { 'Металл': 30 }, 'Железная броня: защита 7%.']
         ];
+        // что надо изучить на верстаке, прежде чем крафтить: предмет → цена в скрапе
+        const RESEARCH = { 'Железный топор': 40, 'Железная кирка': 40, 'Порох': 50, 'Патрон': 50, 'Револьвер': 75, 'Сачель': 150,
+            'Железный шлем': 40, 'Железный нагрудник': 75, 'Железные поножи': 50, 'Железные ботинки': 30 };
+        const researched = new Set();
+        const isLocked = item => item in RESEARCH && !researched.has(item);
         const canAfford = cost => Object.entries(cost).every(([name, n]) => getTotalResource(name) >= n);
         function updateCraftButtonsState() {
             const wood = getTotalResource('Дерево'), stone = getTotalResource('Камень'), metal = getTotalResource('Металл');
@@ -681,8 +689,9 @@
             $('craft-hatchet').disabled = !(wood >= 50 && stone >= 20);
             $('craft-bow').disabled = !(wood >= 150 && getTotalResource('Ткань') >= 50);
             $('craft-arrows').disabled = !(wood >= 25 && stone >= 10);
-            for (const [id, , , cost] of RECIPES) {
-                $(id).disabled = !canAfford(cost);
+            for (const [id, item, , cost] of RECIPES) {
+                $(id).disabled = isLocked(item) || !canAfford(cost);
+                $(id).textContent = isLocked(item) ? '🔒 Изучи на верстаке' : 'Скрафтить';
                 $(id + '-have').textContent = Object.entries(cost).map(([name, n]) => `${name}: ${getTotalResource(name)}/${n}`).join(' · ');
             }
         }
@@ -703,7 +712,9 @@
             const c = worldContainers.get(openedContainerId);
             if (!c) return closeLootPanel();
             const gridLoot = $('grid-loot').children;
+            const shown = c.kind === 'furnace' ? FURNACE_SLOTS : c.items.length;
             for (let i = 0; i < 24; i++) {
+                gridLoot[i].style.display = i < shown ? '' : 'none';
                 renderSlotElement(gridLoot[i], c.items[i], false);
                 if (lootQueue.includes(i) && c.items[i]) gridLoot[i].classList.add('fast-looting-target');
             }
@@ -1809,8 +1820,12 @@ const channel = (() => {
         // РТ (заправка или АЭС) восстанавливается целиком через 15 минут после того, как там забрали всё: ящики и бочки.
         // Всё остальное (деревья, камни, дорожные бочки, хижины) — по одному через 15 минут, иначе с сохранениями остров опустеет.
         const LOOT_RESPAWN_MS = 15 * 60 * 1000;
-        const goneLoot = new Map(), rtReload = new Map(), crateDefs = new Map(), objDefs = new Map();
-        function clearLootRespawns() { goneLoot.clear(); rtReload.clear(); crateDefs.clear(); objDefs.clear(); }
+        const goneLoot = new Map(), crateDefs = new Map(), objDefs = new Map();
+        // РТ и боты обновляются по общим часам (в :00, :15, :30, :45), поэтому у всех игроков одновременно
+        const RT_CYCLE_MS = 15 * 60 * 1000;
+        const rtEpochAt = now => Math.floor(now / RT_CYCLE_MS);
+        let rtEpoch = null;
+        function clearLootRespawns() { goneLoot.clear(); rtEpoch = null; crateDefs.clear(); objDefs.clear(); }
         function rtOf(id) {
             const gas = /^(?:road_station|barrel_station)_(\d+)_/.exec(id);
             return gas ? 'gas' + gas[1] : /^(?:npp_crate|barrel_npp)_/.test(id) ? 'npp' : null;
@@ -1850,19 +1865,31 @@ const channel = (() => {
             scene.remove(g); worldObjects.delete(id);
             for (let i = raycastTargets.length - 1; i >= 0; i--) if (raycastTargets[i].userData.parentGroup === g) raycastTargets.splice(i, 1);
         }
-        function tickLootRespawn(now = Date.now()) {
-            const groups = new Map();
+        function updateRtTimer() {
+            const x = camera.position.x, z = camera.position.z;
+            const near = isGameStarted && (nppOutside(x, z) < NPP.warn || gasStations.some(st => Math.hypot(st.x - x, st.z - z) < 30));
+            $('rt-timer').style.display = near ? 'block' : 'none';
+            if (!near) return;
+            const left = Math.ceil((RT_CYCLE_MS - Date.now() % RT_CYCLE_MS) / 1000);
+            $('rt-timer').textContent = `Обновление РТ через ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        }
+        function reloadMonuments() {
             for (const id of [...crateDefs.keys(), ...objDefs.keys()]) {
-                const rt = rtOf(id);
-                if (rt) { if (!groups.has(rt)) groups.set(rt, []); groups.get(rt).push(id); }
+                if (!rtOf(id)) continue;
+                if (crateDefs.has(id)) removeWorldContainer(id);
+                const g = worldObjects.get(id);
+                if (g) g.userData.hp = objDefs.get(id).hp;
+                restoreLoot(id);
             }
-            for (const [rt, ids] of groups) {
-                if (!ids.every(id => goneLoot.has(id))) { rtReload.delete(rt); continue; }
-                if (!rtReload.has(rt)) { rtReload.set(rt, now + LOOT_RESPAWN_MS); showToast('РТ залутана полностью — обновится через 15 минут', '#e67e22'); }
-                else if (now >= rtReload.get(rt)) { rtReload.delete(rt); ids.forEach(restoreLoot); }
-            }
+            if (botHost === myId) { spawnBotsKeepHost(); sendBotState(); }
+            if (openedContainerId) renderOpenedContainer();
+        }
+        function tickLootRespawn(now = Date.now()) {
+            const epoch = rtEpochAt(now);
+            if (rtEpoch === null) rtEpoch = epoch;
+            else if (epoch !== rtEpoch) { rtEpoch = epoch; reloadMonuments(); showToast('РТ и боты обновились', '#e67e22'); }
             for (const [id, at] of goneLoot) {
-                if (rtOf(id) || now < at) continue;
+                if (rtOf(id) || now < at) continue;   // РТ обновляется только по общему таймеру
                 const spot = objDefs.get(id)?.pos || crateDefs.get(id);
                 // не появляемся внутри игрока или его постройки
                 if (!spot || Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z) < 5) continue;
@@ -1957,7 +1984,7 @@ const channel = (() => {
             const isFurnace = Boolean(c && c.kind === 'furnace');
             $('furnace-controls').style.display = isFurnace ? 'block' : 'none';
             const slots = $('grid-loot').children;
-            for (let i = 0; i < 24; i++) if (slots[i]) slots[i].style.display = isFurnace && i >= FURNACE_SLOTS ? 'none' : '';
+            // сколько ячеек показывать, решает renderOpenedContainer
             if (isFurnace) $('furnace-toggle').textContent = c.on ? '🔥 Потушить' : 'Разжечь';
         }
         const countIn = (c, name) => c.items.reduce((sum, it) => sum + (it && it.name === name ? it.count : 0), 0);
@@ -2535,6 +2562,7 @@ const channel = (() => {
             const piece = salt => { const list = clothingNames(hash(seedValue, salt, 9) < 0.6 ? 'cloth' : 'leather'); return list[Math.floor(hash(seedValue, salt, 11) * list.length)]; };
             items[4] = { name: piece(1), count: 1 };
             if (hash(seedValue, 3, 21) < 0.35) items[5] = { name: piece(2), count: 1 };
+            items[8] = { name: 'Скрап', count: 8 * gatherRate };
             return items;
         }
 
@@ -2556,6 +2584,8 @@ const channel = (() => {
             return [box, lid];
         }
 
+        const RT_SLOTS = 4;
+        const fitSlots = list => Array.from({ length: RT_SLOTS }, (_, i) => list[i] || null);
         function rollNppLoot(tier, index, lootSeed) {
             const list = [], r = salt => hash(lootSeed + index * 31, salt, 57);
             const num = (salt, a, b) => a + Math.floor(r(salt) * (b - a + 1));
@@ -2579,8 +2609,11 @@ const channel = (() => {
                 clothingNames('iron').forEach(wear);
                 res('Патрон', 120); res('Металл', 200); res('Порох', 40); res('Шприц', 4);
             }
-            const items = new Array(24).fill(null); list.forEach((it, i) => items[i] = it);
-            return items;
+            // в ящике 4 слота: главное оружие, два случайных предмета из набора и скрап
+            const [main, ...rest] = list;
+            const picked = rest.map((it, i) => ({ it, k: r(40 + i) })).sort((a, b) => a.k - b.k).slice(0, RT_SLOTS - 2).map(o => o.it);
+            const scrap = { name: 'Скрап', count: { common: 15, military: 25, elite: 60 }[tier] * gatherRate };
+            return fitSlots([main, ...picked, scrap]);
         }
 
         function makeCanvasMaterial(w, h, draw) {
@@ -3035,11 +3068,10 @@ const channel = (() => {
                 // в первом ящике всегда лежит хазмат: без него на АЭС не выжить
                 const lootRoll = Math.floor(hash(i, Math.floor(Date.now() / 600000), 77) * 3);
                 [[3.0, -4.9], [-6.0, 1.0]].forEach(([lx, lz], n) => {
-                    const items = new Array(24).fill(null), at = stationPoint(st, lx, lz), id = `road_station_${i}_${n}`;
-                    items[0] = { name: 'Металл', count: (n ? 25 : 60) * gatherRate };
-                    items[1] = n ? { name: 'Дерево', count: 100 * gatherRate } : { name: 'Патрон', count: 8 };
-                    if (!n) items[2] = { name: 'Хазмат костюм', count: 1 };
-                    if (!n && lootRoll === 0) items[3] = { name: 'Револьвер', count: 1, ammo: 0 };
+                    const at = stationPoint(st, lx, lz), id = `road_station_${i}_${n}`;
+                    const metal = { name: 'Металл', count: (n ? 25 : 60) * gatherRate }, scrap = { name: 'Скрап', count: 10 * gatherRate };
+                    const items = fitSlots(n ? [metal, { name: 'Дерево', count: 100 * gatherRate }, scrap]
+                        : [{ name: 'Хазмат костюм', count: 1 }, metal, lootRoll === 0 ? { name: 'Револьвер', count: 1, ammo: 0 } : { name: 'Патрон', count: 8 }, scrap]);
                     spawnWorldContainer({ id, kind: 'crate', title: 'Ящик на заправке', x: at.x, y: st.y, z: at.z, rotY: st.rot, items });
                 });
             });
@@ -3381,6 +3413,7 @@ const channel = (() => {
                         crateItems[1] = { name: 'Стрела', count: 4 };
                         if (seededRandom() > 0.5) crateItems[2] = { name: 'Топор', count: 1 };
                         if (hash(roadLootIdx, 41, currentServerId === '2x' ? 2 : 1) < 0.3) crateItems[3] = { name: 'Хазмат костюм', count: 1 };
+                        crateItems[4] = { name: 'Скрап', count: 5 * gatherRate };
                         spawnWorldContainer({ id: 'road_crate_' + roadLootIdx, kind: 'crate', title: 'Деревянный ящик', x: rx, z: rz, rotY: seededRandom() * Math.PI, items: crateItems });
                     } else {
                         const objId = 'barrel_' + roadLootIdx, g = new THREE.Group();
@@ -3518,11 +3551,11 @@ const channel = (() => {
         }
         const SACK_LIFETIME = 5 * 60 * 1000;
         function dropBarrelSack(g) {
-            const loot = [{ name: 'Металл', count: 10 * gatherRate }, { name: 'Стрела', count: 3 }];
+            const loot = [{ name: 'Металл', count: 10 * gatherRate }, { name: 'Стрела', count: 3 }, { name: 'Скрап', count: 5 * gatherRate }];
             const a = Math.random() * Math.PI * 2;
             loot.forEach((item, i) => {
-                const side = i ? -0.32 : 0.32;   // мешочки лежат рядом, а не друг в друге
-                const drop = { id: `drop_${g.userData.id}_${i}_${Date.now()}`, item, x: g.position.x + Math.cos(a) * side, z: g.position.z + Math.sin(a) * side, expires: Date.now() + SACK_LIFETIME };
+                const angle = a + i * Math.PI * 2 / loot.length;   // мешочки лежат рядом, а не друг в друге
+                const drop = { id: `drop_${g.userData.id}_${i}_${Date.now()}`, item, x: g.position.x + Math.cos(angle) * 0.36, z: g.position.z + Math.sin(angle) * 0.36, expires: Date.now() + SACK_LIFETIME };
                 spawnDroppedItem(drop);
                 channel.postMessage({ type: 'spawn_drop', server: currentServerId, id: myId, drop });
             });
@@ -3728,7 +3761,7 @@ const channel = (() => {
             const [lx, ly, lz] = s.attach.offset, cs = Math.cos(pose.ry), sn = Math.sin(pose.ry);
             s.mesh.position.set(pose.x + lx * cs + lz * sn, pose.y + ly, pose.z - lx * sn + lz * cs);
         }
-        const PIECE_NAMES = { foundation: 'Фундамент', tri_foundation: 'Треуг. фундамент', floor: 'Потолок', tri_floor: 'Треуг. потолок', wall: 'Стена', half_wall: 'Полустенка', window_wall: 'Стена с окном', doorway: 'Дверной проём', door: 'Дверь', box: 'Большой ящик', furnace: 'Печка' };
+        const PIECE_NAMES = { foundation: 'Фундамент', tri_foundation: 'Треуг. фундамент', floor: 'Потолок', tri_floor: 'Треуг. потолок', wall: 'Стена', half_wall: 'Полустенка', window_wall: 'Стена с окном', doorway: 'Дверной проём', door: 'Дверь', box: 'Большой ящик', furnace: 'Печка', workbench: 'Верстак' };
         const BUILD_HP_RANGE = 5.5;
         let buildHpKey = '';
         // подошёл и смотришь на постройку — сверху видно её прочность
@@ -4103,7 +4136,7 @@ const channel = (() => {
 
             if (performance.now() - rp.lastMove > 160) rp.moveSpeed = 0;
             rp.walkBlend += ((rp.moveSpeed > 0.6 ? 1 : 0) - rp.walkBlend) * Math.min(1, dt * 10);
-            const run = Math.max(0, Math.min(1, (rp.moveSpeed - 10) / 3.5)), w = rp.walkBlend;
+            const run = Math.max(0, Math.min(1, (rp.moveSpeed - 8) / 2)), w = rp.walkBlend;
             rp.walkPhase += dt * (7 + run * 4) * w;
             const sn = Math.sin(rp.walkPhase), cs = Math.cos(rp.walkPhase), stride = (0.65 + run * 0.3) * w;
             rp.leftLeg.rotation.x = sn * stride; rp.rightLeg.rotation.x = -sn * stride;
@@ -4144,7 +4177,7 @@ const channel = (() => {
         // ═════════ БОТЫ НА АЭС ═════════
         // боты общие: ими управляет браузер одного игрока («ведущий»), остальные получают их по сети.
         // сервер лишь пересылает сообщения. если ведущий вышел или свернул игру, его через пару секунд сменяет другой
-        const BOT = { count: 5, hp: 100, damage: 7, sight: 55, walk: 1.8, run: 4.6, mag: 30, delay: 0.11, reload: 2.2, react: 0.7, wait: 2.5, respawn: 5 * 60, color: 0x1f5fbf, sync: 0.1, takeover: 2500 };
+        const BOT = { count: 5, hp: 100, damage: 7, sight: 55, walk: 1.8, run: 4.6, mag: 30, delay: 0.11, reload: 2.2, react: 0.7, wait: 2.5, color: 0x1f5fbf, sync: 0.1, takeover: 2500 };
         let botHost = null, botHeard = 0, botFrame = 0, botSend = 0;
         const bots = new Map();   // боты лежат и в remotePlayers: так по ним работает всё оружие
         const between = (a, b) => a + Math.random() * (b - a);
@@ -4180,6 +4213,11 @@ const channel = (() => {
             for (const id of [...bots.keys()]) removeBot(id);
             for (let i = 0; i < BOT.count; i++) createBot('bot_' + i);
             botHost = null; botHeard = performance.now(); botFrame = 0;
+        }
+        // оживить всех на общем таймере, не меняя ведущего
+        function spawnBotsKeepHost() {
+            for (const id of [...bots.keys()]) removeBot(id);
+            for (let i = 0; i < BOT.count; i++) createBot('bot_' + i);
         }
         function removeBot(id) {
             const b = bots.get(id);
@@ -4296,7 +4334,6 @@ const channel = (() => {
         function updateBot(bot, dt, targets) {
             if (bot.isDead) {
                 bot.dead += dt;
-                if (bot.dead > BOT.respawn) { removeBot(bot.id); createBot(bot.id); }
                 return;
             }
             const p = bot.targetPos, far = t => Math.hypot(t.x - p.x, t.z - p.z);
@@ -4499,7 +4536,7 @@ const channel = (() => {
             isDead = true; isDrawingBow = false; triggerHeld = false; bowChargeBar.style.display = 'none';
             if (isInvOpen) { isInvOpen = false; closeLootPanel(); invScreen.style.display = 'none'; }
             if (isMapOpen) { isMapOpen = false; mapScreen.style.display = 'none'; }
-            setModMenu(false, false);
+            setModMenu(false, false); setSettings(false);
             dropMyBackpack();
             if (document.pointerLockElement) document.exitPointerLock();
             deathCam = { t: 0, y: camera.position.y };
@@ -4687,6 +4724,10 @@ const channel = (() => {
         }
 
         let deathCam = null, myLook = 1;
+        // скорости: шаг, спринт, с натянутым луком; ускорение на земле и в воздухе; пауза между прыжками
+        const MOVE = { walk: 7.5, sprint: 10, bow: 5, accel: 14, airAccel: 2.5, jump: 8.5, jumpDelay: 1300 };
+        const moveVel = { x: 0, z: 0 };
+        let lastJumpAt = -1e9;
         let velocityY = 0, isGrounded = true, yaw = 0, pitch = 0, swingAnim = 0, walkBobTimer = 0;
         const keys = {};
 
@@ -4696,7 +4737,7 @@ const channel = (() => {
             const spot = pushOutOfScenery({ x: sx, y: 0, z: sz }, 1.2);
             camera.position.set(spot.x, getTerrainHeight(spot.x, spot.z) + 1.8, spot.z);
             resetWaterState();
-            yaw = pitch = velocityY = 0; deathCam = null; resetRadiation(); swingAnim = 0; myHp = 100;
+            yaw = pitch = velocityY = 0; moveVel.x = moveVel.z = 0; deathCam = null; resetRadiation(); swingAnim = 0; myHp = 100;
             myLook = 1 + Math.floor(Math.random() * 1000000000);
             // лицом к острову
             const faceYaw = Math.atan2(camera.position.x, camera.position.z); isDead = false; updateUI();
@@ -4719,7 +4760,7 @@ const channel = (() => {
                 for (const id of Array.from(worldContainers.keys())) removeWorldContainer(id);
                 for (const id of Array.from(droppedItems.keys())) removeDroppedItem(id);
                 if (window.RustBuilding) RustBuilding.clearAll();
-                teamMembers.clear(); pendingTeamInvite = null;
+                teamMembers.clear(); pendingTeamInvite = null; researched.clear();
                 chatMessages.innerHTML = ''; spawnWorldResources(); captureLootDefs(); resetStarterInventory(); spawnPlayer(); isGameStarted = true;
                 loadWorld(); spawnBots();
                 if (loadPlayer()) showToast('Сохранение загружено');
@@ -4754,14 +4795,14 @@ const channel = (() => {
                 pieces: piecesList().map(({ id, type, tier, x, y, z, rotY, isOpen, lock, hp }) => ({ id, type, tier, x, y, z, rotY, isOpen, lock, hp })),
                 containers: [...worldContainers.values()].map(({ mesh, fire, spawnItems, burner, on, ...data }) => ({ ...data, y: mesh.position.y })),
                 drops: [...droppedItems.values()].map(({ id, item, x, z, expires }) => ({ id, item, x, z, expires })),
-                gone: [...goneLoot], rt: [...rtReload]
+                gone: [...goneLoot], rtEpoch
             };
         }
         function playerSnapshot() {
             return {
                 pid: myId, dead: isDead || myHp <= 0, hp: myHp, look: myLook, activeSlot, yaw, pitch,
                 x: camera.position.x, y: camera.position.y, z: camera.position.z,
-                slots: { main: slotsData.main, wear: slotsData.wear, hotbar: slotsData.hotbar }
+                slots: { main: slotsData.main, wear: slotsData.wear, hotbar: slotsData.hotbar }, research: [...researched]
             };
         }
         function saveGame() {
@@ -4778,12 +4819,12 @@ const channel = (() => {
                 RustBuilding.spawnPiece(p);
                 const built = RustBuilding.getPieces().get(p.id); if (built && p.hp > 0) built.hp = p.hp;
             }
-            rtReload.clear(); goneLoot.clear();
+            goneLoot.clear();
+            rtEpoch = Number.isFinite(world.rtEpoch) ? world.rtEpoch : -1;   // старое сохранение: РТ обновится сразу
             for (const [id, at] of world.gone || []) { goneLoot.set(id, at); hideLoot(id); }
-            for (const [rt, at] of world.rt || []) rtReload.set(rt, at);
             for (const data of world.containers || []) {
                 const c = worldContainers.get(data.id);
-                if (c) c.items = data.items;
+                if (c) c.items = rtOf(data.id) && crateDefs.has(data.id) && data.items.length !== c.items.length ? c.items : data.items;
                 else if (!crateDefs.has(data.id) && !data.id.startsWith('box_inv_')) spawnWorldContainer(data);
             }
             for (const d of world.drops || []) spawnDroppedItem(d);
@@ -4799,6 +4840,7 @@ const channel = (() => {
                 RustBuilding.applyLockState(piece.id, lock);
                 channel.postMessage({ type: 'build_lock', server: currentServerId, id: myId, buildId: piece.id, lock });
             }
+            for (const name of p.research || []) researched.add(name);   // изученное не пропадает и после смерти
             if (p.dead || !Number.isFinite(p.x + p.y + p.z)) return false;
             for (const zone of ['main', 'wear', 'hotbar']) slotsData[zone].forEach((_, i) => slotsData[zone][i] = p.slots?.[zone]?.[i] || null);
             activeSlot = p.activeSlot || 0; myHp = p.hp; myLook = p.look;
@@ -4819,6 +4861,7 @@ const channel = (() => {
         let saveTick = 0;
         setInterval(() => {
             if (saveReady) { tickLootRespawn(); expireSacks(); }
+            updateRtTimer();
             if (++saveTick % 5 === 0) saveGame();
             else if (saveReady && !savingOff && isGameStarted) store.set(lockKey(currentServerId, myName), { id: myId, t: Date.now() });
         }, 1000);
@@ -4873,7 +4916,7 @@ const channel = (() => {
         }
 
         window.onkeydown = e => {
-            if (isSettingsOpen) { if (e.code === 'Escape') setSettings(false); return; }
+            if (isSettingsOpen) { if (e.code === 'Escape' || researchOpen && e.code === 'KeyE') setSettings(false); return; }
             keys[e.code] = true;
             if (e.code === 'Escape') { for (const name of ['inv', 'map', 'chat']) closeScreen(name, false); }
             if (e.code === 'KeyM' && isGameStarted && !isDead && !isChatOpen && mainMenu.style.display !== 'flex') { e.preventDefault(); setModMenu(!isModOpen); return; }
@@ -4896,7 +4939,8 @@ const channel = (() => {
                             playSound('loot');
                         }
                     } else if (lookedAtTarget.kind === 'build_use' && window.RustBuilding) {
-                        RustBuilding.interactWithPiece(lookedAtTarget.id, openContainerLoot);
+                        if (RustBuilding.getPieces().get(lookedAtTarget.id)?.type === 'workbench') openResearch();
+                        else RustBuilding.interactWithPiece(lookedAtTarget.id, openContainerLoot);
                     } else if (lookedAtTarget.kind === 'hemp') {
                         pickHemp(lookedAtTarget.id); lookedAtTarget = null;
                     } else if (lookedAtTarget.kind === 'player') {
@@ -4927,7 +4971,7 @@ const channel = (() => {
             if (e.code === 'KeyP' && isGameStarted && !isDead && !isChatOpen && !isInvOpen && !isMapOpen) {
                 if (document.pointerLockElement) document.exitPointerLock(); mainMenu.style.display = 'flex'; gameUI.style.display = 'none';
             }
-            if (e.code === 'Space' && isGrounded && isGameStarted && !isDead && !isChatOpen && (document.pointerLockElement || isInvOpen || isMapOpen || isModOpen || (window.RustBuilding && RustBuilding.isWheelOpen()))) { velocityY = 8.5; isGrounded = false; }
+            if (e.code === 'Space' && isGrounded && isGameStarted && !isDead && !isChatOpen && (document.pointerLockElement || isInvOpen || isMapOpen || isModOpen || (window.RustBuilding && RustBuilding.isWheelOpen()))) { if (performance.now() - lastJumpAt >= MOVE.jumpDelay) { lastJumpAt = performance.now(); velocityY = MOVE.jump; isGrounded = false; } }
         };
         window.onkeyup = e => keys[e.code] = false;
         // если окно потеряло фокус, клавиши не должны «залипать»
@@ -4950,7 +4994,7 @@ const channel = (() => {
         $('craft-hatchet').onclick = () => { if (getTotalResource('Дерево') >= 50 && getTotalResource('Камень') >= 20) { consumeResource('Дерево', 50); consumeResource('Камень', 20); addItemToInventory('Топор', 1); } };
         $('craft-bow').onclick = () => { if (getTotalResource('Дерево') >= 150 && getTotalResource('Ткань') >= 50) { consumeResource('Дерево', 150); consumeResource('Ткань', 50); if (!addItemToInventory('Лук', 1)) dropSingleItemToWorld({ name: 'Лук', count: 1 }); playSound('craft'); } };
         for (const [id, item, amount, cost] of RECIPES) $(id).onclick = () => {
-            if (!canAfford(cost)) return;
+            if (isLocked(item) || !canAfford(cost)) return;
             for (const [name, n] of Object.entries(cost)) consumeResource(name, n);
             if (!addItemToInventory(item, amount)) dropSingleItemToWorld({ name: item, count: amount });
             playSound('craft');
@@ -5649,18 +5693,37 @@ const channel = (() => {
                     `<button class="set-btn" id="set-layout">✥ Расставить кнопки по экрану</button>` : '') +
                 `<button class="set-btn" id="set-reset">Сбросить настройки</button>`;
         }
-        function renderSettings() { $('set-body').innerHTML = settingsRows(); }
+        let researchOpen = false;
+        function renderSettings() { $('set-body').innerHTML = researchOpen ? researchRows() : settingsRows(); }
+        function researchRows() {
+            const scrap = getTotalResource('Скрап');
+            return `<h4>🔩 Скрап: ${scrap}</h4>` + Object.entries(RESEARCH).map(([name, cost]) => `<div class="set-row"><span>${ITEM_ICONS[name]} ${name}</span>` +
+                (researched.has(name) ? '<span style="color:#7ec850;">✔ Изучено</span>'
+                    : `<span>${cost} 🔩 <button class="btn-craft-action" data-research="${name}" ${scrap < cost ? 'disabled' : ''}>Изучить</button></span>`) + '</div>').join('') +
+                '<p style="color:#999;">Изученное можно крафтить в меню крафта (Q). Оно сохраняется и после смерти.</p>';
+        }
+        // окно верстака использует то же окно, что и настройки: с крестиком и блокировкой управления
+        function openResearch() {
+            if (isSettingsOpen) return;
+            researchOpen = true; setSettings(true);
+        }
+        function research(name) {
+            if (researched.has(name) || !(name in RESEARCH) || getTotalResource('Скрап') < RESEARCH[name]) return;
+            consumeResource('Скрап', RESEARCH[name]); researched.add(name);
+            playSound('craft'); showToast(`Изучено: ${name}`); renderAllInventories(); renderSettings(); saveGame();
+        }
         function setSettings(open) {
             if (open === isSettingsOpen) return;
             if (open) {
                 if (isModOpen) setModMenu(false, false);
                 closeScreen('inv', false); closeScreen('map', false); closeScreen('chat', false);
                 isSettingsOpen = true; renderSettings();
+                $('set-title').textContent = researchOpen ? '🛠️ ВЕРСТАК' : '⚙ НАСТРОЙКИ';
                 touchApi?.release(); for (const k in keys) keys[k] = false;
                 isDrawingBow = false; bowCharge = 0; bowChargeBar.style.display = 'none';
                 if (document.pointerLockElement) document.exitPointerLock();
             } else {
-                isSettingsOpen = false;
+                isSettingsOpen = false; researchOpen = false;
                 if (isGameStarted && !isDead && mainMenu.style.display === 'none') document.body.requestPointerLock();
             }
             $('settings-screen').style.display = open ? 'flex' : 'none';
@@ -5675,6 +5738,7 @@ const channel = (() => {
             if (key === 'touchMode') { saveGame(); location.reload(); }
         });
         $('set-body').addEventListener('click', e => {
+            if (e.target.dataset.research) research(e.target.dataset.research);
             if (e.target.id === 'set-layout') { setSettings(false); isSettingsOpen = true; document.exitPointerLock(); document.body.classList.add('layout-edit'); touchApi.apply(); }
             if (e.target.id === 'set-reset') {
                 const mode = settings.touchMode;
@@ -5772,6 +5836,7 @@ const channel = (() => {
                     if (bHits.length && bHits[0].distance <= 3.8) {
                         const p = RustBuilding.getPieces().get(bHits[0].object.userData.buildId);
                         if (p && p.type === 'door') found = { kind: 'build_use', id: p.id, label: p.lock && !p.lock.code ? 'Задать PIN-код' : (p.isOpen ? 'Закрыть дверь' : 'Открыть дверь') };
+                        if (p && p.type === 'workbench') found = { kind: 'build_use', id: p.id, label: 'Верстак: изучить за скрап' };
                         if (p && p.type === 'box') found = { kind: 'build_use', id: p.id, label: p.lock && !p.lock.code ? 'Задать PIN-код' : 'Открыть большой ящик' };
                     }
                 }
@@ -5848,16 +5913,19 @@ const channel = (() => {
                 // ходить можно и с инвентарём, картой или круговым меню; гравитация работает всегда
                 const wheelOpen = Boolean(window.RustBuilding && RustBuilding.isWheelOpen());
                 const canWalk = !isChatOpen && mainMenu.style.display !== 'flex' && Boolean(document.pointerLockElement || isInvOpen || isMapOpen || isModOpen || wheelOpen);
-                // Спринт уменьшен с 16 до 13.5
                 const waterSlow = camera.position.y < 0.6 ? 0.55 : camera.position.y < 1.3 ? 0.75 : 1;
-                const halted = performance.now() < haltUntil, sprintNow = canSprint();
-                const spd = (halted ? 0 : sprintNow ? 13.5 : (isDrawingBow ? 6.5 : 10)) * waterSlow * (isAiming() ? 0.6 : 1) * dt;
-                const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-                if (canWalk && keys['KeyW']) { camera.position.addScaledVector(fwd, spd); isMoving = true; }
-                if (canWalk && keys['KeyS']) { camera.position.addScaledVector(fwd, -spd); isMoving = true; }
-                if (canWalk && keys['KeyA']) { camera.position.addScaledVector(rgt, -spd); isMoving = true; }
-                if (canWalk && keys['KeyD']) { camera.position.addScaledVector(rgt, spd); isMoving = true; }
-                if (halted) isMoving = false;
+                const halted = performance.now() < haltUntil, sprintNow = canSprint() && Boolean(keys['KeyW']);   // спринт только вперёд
+                const speed = (sprintNow ? MOVE.sprint : isDrawingBow ? MOVE.bow : MOVE.walk) * waterSlow * (isAiming() ? 0.6 : 1);
+                let ahead = canWalk ? (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0) : 0, side = canWalk ? (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) : 0;
+                const length = Math.hypot(ahead, side) || 1;   // по диагонали не быстрее, чем прямо
+                ahead /= length; side /= length;
+                const wantX = (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * speed, wantZ = (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * speed;
+                // плавный разгон и остановка; в воздухе направление почти не меняется
+                const blend = 1 - Math.exp(-dt * (isGrounded ? MOVE.accel : MOVE.airAccel));
+                moveVel.x += (wantX - moveVel.x) * blend; moveVel.z += (wantZ - moveVel.z) * blend;
+                if (halted) moveVel.x = moveVel.z = 0;
+                camera.position.x += moveVel.x * dt; camera.position.z += moveVel.z * dt;
+                isMoving = !halted && Math.hypot(moveVel.x, moveVel.z) > 0.8;
                 wasSprinting = isMoving && sprintNow;
                 pushOutOfScenery(camera.position, 0.36);
                 const lim = mapSize / 2 - 5;
