@@ -51,7 +51,8 @@ window.RustBuilding = (function () {
         'Деревянная дверь': 'door',
         'Большой сундук': 'box',
         'Кодовый замок': 'codelock',
-        'Малая печь': 'furnace'
+        'Малая печь': 'furnace',
+        'Верстак': 'workbench'
     };
 
     function injectUI() {
@@ -164,7 +165,7 @@ window.RustBuilding = (function () {
             const p = pieces.get(targetId);
             if (!p) return;
             wheelItems = [];
-            if (p.type !== 'door' && p.type !== 'box' && p.type !== 'furnace') {
+            if (p.type !== 'door' && p.type !== 'box' && p.type !== 'furnace' && p.type !== 'workbench') {
                 if (p.tier === 'twig') wheelItems.push({ id: 'up_wood', label: 'Улучшить: Дерево', sub: '100 🪵 (250 HP)', icon: '🪵' });
                 if (p.tier === 'twig' || p.tier === 'wood') wheelItems.push({ id: 'up_stone', label: 'Улучшить: Камень', sub: '150 🧱 (500 HP)', icon: '🪨' });
             }
@@ -318,6 +319,19 @@ window.RustBuilding = (function () {
             g.userData.lockGroup = lockGroup;
             g.userData.lockLed = lockLed;
             g.add(body, lid, strap1, strap2, lockGroup);
+        } else if (type === 'workbench') {
+            const make = (color, metalness = 0) => isGhost ? mat : new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness, flatShading: true });
+            const wood = make(0x80582f), dark = make(0x4e351c), steel = make(0x6d747a, 0.6), red = make(0x9c3a28);
+            const add = (w, h, d, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(x, y, z); g.add(m); };
+            add(1.6, 0.12, 0.8, wood, 0, 0.86, 0);                    // столешница
+            for (const x of [-0.7, 0.7]) for (const z of [-0.31, 0.31]) add(0.12, 0.8, 0.12, dark, x, 0.4, z);
+            add(1.45, 0.07, 0.62, dark, 0, 0.28, 0);                  // нижняя полка
+            add(1.6, 0.72, 0.07, dark, 0, 1.28, -0.37);               // щит для инструментов
+            add(0.07, 0.4, 0.04, wood, -0.5, 1.3, -0.31); add(0.24, 0.1, 0.07, steel, -0.5, 1.5, -0.31);   // молоток
+            add(0.45, 0.14, 0.03, steel, 0.05, 1.34, -0.32);          // пила
+            add(0.3, 0.18, 0.22, red, 0.5, 1.01, 0.05);               // ящик с инструментами
+            add(0.16, 0.1, 0.2, steel, -0.55, 0.97, 0.27); add(0.05, 0.05, 0.3, steel, -0.55, 0.97, 0.32); // тиски
+            add(0.34, 0.12, 0.28, steel, 0.25, 0.38, 0);              // железки на полке
         } else if (type === 'furnace') {
             const stoneMat = isGhost ? mat : new THREE.MeshStandardMaterial({ color: 0x5c5a55, roughness: 0.95, flatShading: true });
             const darkMat = isGhost ? mat : new THREE.MeshStandardMaterial({ color: 0x23201e, roughness: 0.9 });
@@ -461,7 +475,7 @@ window.RustBuilding = (function () {
             const edges = getEdges({ type, x, z, rotY });
             return (px, pz) => Math.max(...edges.map(e => (px - x) * Math.cos(e.dir) + (pz - z) * Math.sin(e.dir) - inradius(type)));
         }
-        const [halfX, halfZ] = type === 'box' ? [0.7, 0.39] : type === 'furnace' ? [0.55, 0.55] : [GRID / 2 - 0.1, 0.11];
+        const [halfX, halfZ] = type === 'box' ? [0.7, 0.39] : type === 'furnace' ? [0.55, 0.55] : type === 'workbench' ? [0.82, 0.42] : [GRID / 2 - 0.1, 0.11];
         const cs = Math.cos(rotY), sn = Math.sin(rotY);
         return (px, pz) => {
             const dx = px - x, dz = pz - z;
@@ -540,9 +554,9 @@ window.RustBuilding = (function () {
                 apply();
                 for (const p of pieces.values()) if (p.type === 'door' && Math.hypot(p.x - x, p.z - z) < 0.4 && Math.abs(p.y - y) < 1) valid = false;
             }
-        } else if (targetType === 'box' || targetType === 'furnace') {
+        } else if (targetType === 'box' || targetType === 'furnace' || targetType === 'workbench') {
             rotY = yaw + rotationStep * Math.PI / 4;
-            for (const p of pieces.values()) if ((p.type === 'box' || p.type === 'furnace') && Math.hypot(p.x - x, p.z - z) < 1.1 && Math.abs(p.y - y) < 1) valid = false;
+            for (const p of pieces.values()) if ((p.type === 'box' || p.type === 'furnace' || p.type === 'workbench') && Math.hypot(p.x - x, p.z - z) < (p.type === 'workbench' || targetType === 'workbench' ? 1.5 : 1.1) && Math.abs(p.y - y) < 1) valid = false;
         } else if (targetType === 'codelock') {
             for (const p of pieces.values()) {
                 if ((p.type !== 'door' && p.type !== 'box') || p.lock) continue;
@@ -663,7 +677,7 @@ window.RustBuilding = (function () {
             return true;
         }
 
-        const isStructural = !['door', 'box', 'furnace'].includes(targetType);
+        const isStructural = !['door', 'box', 'furnace', 'workbench'].includes(targetType);
         const data = {
             id: 'bld_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
             type: targetType,
@@ -862,6 +876,8 @@ window.RustBuilding = (function () {
                 if (headY > p.y && feetY < p.y + 0.72) pushOutRotated(pos, radius, p, 0, 0.68, 0.38);
             } else if (p.type === 'furnace') {
                 if (headY > p.y && feetY < p.y + 1.35) pushOutRotated(pos, radius, p, 0, 0.52, 0.52);
+            } else if (p.type === 'workbench') {
+                if (headY > p.y && feetY < p.y + 0.95) pushOutRotated(pos, radius, p, 0, 0.8, 0.4);
             }
         }
         return floorY;
