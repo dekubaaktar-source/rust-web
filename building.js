@@ -894,6 +894,7 @@ window.RustBuilding = (function () {
     return {
         init, updatePreview, updateHammerHighlight, rotatePiece, tryPlace,
         openWheel, closeWheelAndApply, isWheelOpen, isPinOpen,
+        getMaxHp: tier => TIERS[tier || 'wood'].hp,
         getBlockReason: () => currentPreview?.blockReason || null,
         spawnPiece, applyTierVisuals, setDoorState, setFurnaceLitVisuals, applyLockState, demolishPiece,
         interactWithPiece, resolveCollisions, clearAll,
