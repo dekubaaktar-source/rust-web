@@ -1113,6 +1113,7 @@ const channel = (() => {
         if (window.RustBuilding) {
             RustBuilding.init({
                 scene, camera, getTerrainHeight,
+                getBlockReason: spot => buildBlockReason(spot),
                 broadcast: payload => channel.postMessage({ ...payload, server: currentServerId, id: myId }),
                 consumeResource, getTotalResource, playSound, showToast,
                 spawnContainer: spawnWorldContainer,
@@ -2364,7 +2365,7 @@ const channel = (() => {
 
         // ═════════ НАПОЛНЕНИЕ КАРТЫ ═════════
         let sceneryGroup = null;
-        const sceneryColliders = [];
+        const sceneryColliders = [], sceneryMeshes = [];   // sceneryMeshes: склеенные постройки РТ, хижины и т.п.
         // круги столкновений: [сдвиг x, сдвиг z, радиус, высота]
         const RESOURCE_COLLIDERS = {
             tree: [[0, 0, 0.48, 5.2]],
@@ -2373,6 +2374,26 @@ const channel = (() => {
             iron: [[0, 0, 1.2, 1.5]],
             barrel: [[0, 0, 0.38, 0.95]]
         };
+        // где нельзя строить: РТ, дороги и всё, что стоит на земле
+        const ROAD_NO_BUILD = 5, STATION_NO_BUILD = 24;
+        function buildBlockReason({ x, y, z, height, distance }) {
+            if (nppOutside(x, z) < NPP.warn || gasStations.some(st => Math.hypot(st.x - x, st.z - z) < STATION_NO_BUILD)) return 'Рядом с РТ строить нельзя';
+            for (let a = -2; a <= 2; a += 0.5) for (let b = -2; b <= 2; b += 0.5) {
+                if (distance(x + a, z + b) <= 0.05 && getRoadDistance(x + a, z + b) < ROAD_NO_BUILD) return 'На дороге строить нельзя';
+            }
+            const near = (ox, oz, r) => Math.abs(ox - x) < 6 && Math.abs(oz - z) < 6 && distance(ox, oz) < r;
+            for (const o of worldObjects.values()) {
+                const circles = o.userData.type === 'hemp' ? [[0, 0, 0.4, 1.3]] : RESOURCE_COLLIDERS[o.userData.type] || [];
+                for (const [ox, oz, r, top] of circles) {
+                    if (o.position.y + top > y - 0.3 && o.position.y < y + height && near(o.position.x + ox, o.position.z + oz, r)) return 'Мешает дерево, камень или предмет';
+                }
+            }
+            if (sceneryColliders.some(c => c.top > y + 0.4 && near(c.x, c.z, c.r))) return 'Мешает объект на карте';
+            for (const c of worldContainers.values()) {
+                if (!/^(box|furnace)_inv_/.test(c.id) && Math.abs(c.mesh.position.y - y) < 1.5 && near(c.x, c.z, 0.45)) return 'Мешает ящик или мешок';
+            }
+            return null;
+        }
         function pushOutOfScenery(pos, radius) {
             for (const c of worldContainers.values()) {
                 if (c.kind !== 'furnace') continue;
@@ -2410,7 +2431,7 @@ const channel = (() => {
             const out = new THREE.Group();
             for (const [material, list] of byMat) {
                 const merged = mergeGeos(list); list.forEach(g => g.dispose());
-                const m = new THREE.Mesh(merged, material); m.raycast = noRay; out.add(m);
+                const m = new THREE.Mesh(merged, material); m.raycast = noRay; sceneryMeshes.push(m); out.add(m);
             }
             return out;
         }
@@ -2822,7 +2843,7 @@ const channel = (() => {
                 scene.remove(sceneryGroup);
                 sceneryGroup.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
             }
-            sceneryGroup = new THREE.Group(); scene.add(sceneryGroup); sceneryColliders.length = 0;
+            sceneryGroup = new THREE.Group(); scene.add(sceneryGroup); sceneryColliders.length = 0; sceneryMeshes.length = 0;
 
             // свой генератор: расположение ресурсов не меняется, у всех игроков карта одинаковая
             let n = currentServerId === '2x' ? 51977 : 7331;
@@ -3299,7 +3320,7 @@ const channel = (() => {
                 const bush = new THREE.Group(); bush.rotation.y = hash(n, 3, 9) * 6.28; bush.scale.setScalar(0.85 + hash(n, 4, 9) * 0.3);
                 for (const m of hempModel.children) { const copy = new THREE.Mesh(m.geometry, m.material); copy.raycast = noRay; bush.add(copy); }
                 look.add(bush);
-                const hit = part(g, cylG(0.42, 0.42, 1.3, 8), hempHitMat, 0, 0.65, 0);
+                const hit = part(g, cylG(0.42, 0.42, 1.3, 8), hempHitMat, 0, 0.65, 0, 0, 0, 0, true);   // true — иначе прицел её не видит
                 g.add(look); g.userData = { id: objId, type: 'hemp', hp: 1, look };
                 hit.userData.parentGroup = g; raycastTargets.push(hit);
                 scene.add(g); worldObjects.set(objId, g);
@@ -3695,18 +3716,56 @@ const channel = (() => {
             }
             for (const g of [...worldObjects.values()]) if (g.userData.type === 'barrel' && g.position.distanceTo(point) < 3.5) damageBarrel(g, BARREL_HP, g.position.clone().add(new THREE.Vector3(0, 0.5, 0)));
         }
+        // что может остановить сачель: природа, бочки, постройки игроков, стены РТ и люди
+        function satchelHit(s, direction, far) {
+            const targets = [...raycastTargets.filter(t => t.userData.parentGroup?.userData.type !== 'hemp'), ...(window.RustBuilding ? RustBuilding.getRaycastTargets() : []), ...sceneryMeshes];
+            // в игроков «прилипание» решает тот, кто бросил; остальным он присылает сообщение
+            if (s.own) for (const rp of remotePlayers.values()) if (!rp.isDead) targets.push(...rp.hitboxes);
+            // декорации обычно не ловят лучи (чтобы не мешать прицелу) — включаем только на эту проверку
+            for (const m of sceneryMeshes) delete m.raycast;
+            const hit = new THREE.Raycaster(s.mesh.position, direction, 0, far).intersectObjects(targets, false)[0];
+            for (const m of sceneryMeshes) m.raycast = noRay;
+            return hit;
+        }
+        // где стоит тот, на ком висит сачель: ноги и поворот
+        function carrierPose(id) {
+            if (id === myId) return isDead ? null : { x: camera.position.x, y: camera.position.y - 1.8, z: camera.position.z, ry: yaw };
+            const rp = remotePlayers.get(id);
+            return rp && !rp.isDead ? { x: rp.mesh.position.x, y: rp.mesh.position.y, z: rp.mesh.position.z, ry: rp.mesh.rotation.y } : null;
+        }
+        // offset — место на теле в координатах самого игрока, чтобы сачель поворачивалась вместе с ним
+        function attachSatchel(s, targetId, offset) {
+            const pose = carrierPose(targetId);
+            if (!offset) {
+                if (!pose) return;
+                const dx = s.mesh.position.x - pose.x, dz = s.mesh.position.z - pose.z, cs = Math.cos(pose.ry), sn = Math.sin(pose.ry);
+                offset = [dx * cs - dz * sn, s.mesh.position.y - pose.y, dx * sn + dz * cs];
+            }
+            s.attach = { targetId, offset }; s.stuck = true; s.buildId = null; s.mesh.rotation.x = 0;
+        }
+        function followCarrier(s) {
+            const pose = carrierPose(s.attach.targetId);
+            if (!pose) { s.attach = null; s.stuck = false; s.vel.set(0, 0, 0); return; }   // умер или вышел — сачель падает
+            const [lx, ly, lz] = s.attach.offset, cs = Math.cos(pose.ry), sn = Math.sin(pose.ry);
+            s.mesh.position.set(pose.x + lx * cs + lz * sn, pose.y + ly, pose.z - lx * sn + lz * cs);
+        }
         function updateSatchels(dt) {
             for (const s of [...satchels.values()]) {
                 if (s.server !== currentServerId) { removeSatchel(s.id); continue; }
                 s.t += dt;
-                if (!s.stuck) {
+                if (s.attach) followCarrier(s);
+                else if (!s.stuck) {
                     s.vel.y -= 14 * dt;
                     const step = s.vel.clone().multiplyScalar(dt), len = step.length();
-                    const targets = [...raycastTargets.filter(t => t.userData.parentGroup?.userData.type !== 'hemp'), ...(window.RustBuilding ? RustBuilding.getRaycastTargets() : [])];
-                    const hit = new THREE.Raycaster(s.mesh.position, step.clone().normalize(), 0, len + 0.12).intersectObjects(targets)[0];
+                    const hit = satchelHit(s, step.clone().normalize(), len + 0.12);
                     if (hit) {   // прилипает чуть не долетая до поверхности
                         s.mesh.position.addScaledVector(step.normalize(), Math.max(0, hit.distance - 0.1));
                         s.stuck = true; s.buildId = hit.object.userData.buildId || null; playSound('place', 0.5);
+                        const targetId = hit.object.userData.playerId;
+                        if (targetId) {
+                            attachSatchel(s, targetId);
+                            channel.postMessage({ type: 'satchel_stick', server: currentServerId, id: myId, satchelId: s.id, targetId, offset: s.attach.offset });
+                        }
                     } else {
                         s.mesh.position.add(step); s.mesh.rotation.x += dt * 6;
                         const ground = getTerrainHeight(s.mesh.position.x, s.mesh.position.z) + 0.12;
@@ -4172,10 +4231,14 @@ const channel = (() => {
                 }
                 else if (msg.type === 'destroy_obj') {
                     const obj = worldObjects.get(msg.objId);
-                    if (obj && obj.userData.type === 'barrel' && window.RustVFX) RustVFX.spawnBarrelBreak(obj.position);
+                    if (obj && obj.userData.type === 'barrel' && window.RustVFX && Math.hypot(obj.position.x - camera.position.x, obj.position.z - camera.position.z) < 16) RustVFX.spawnBarrelBreak(obj.position);
                     removeWorldObj(msg.objId);
                 }
                 else if (msg.type === 'satchel_throw') addSatchel(msg.satchelId, msg.from, msg.vel, false);
+                else if (msg.type === 'satchel_stick') {
+                    const s = satchels.get(msg.satchelId);
+                    if (s) { attachSatchel(s, msg.targetId, msg.offset); if (msg.targetId === myId) showToast('На тебя прилепили сачель!', '#ce422b'); }
+                }
                 else if (msg.type === 'satchel_boom') { removeSatchel(msg.satchelId); explosionEffect(new THREE.Vector3(...msg.pos)); }
                 else if (msg.type === 'build_damage' && window.RustBuilding) { const p = RustBuilding.getPieces().get(msg.buildId); if (p) p.hp = Math.min(p.hp, msg.hp); }
                 else if (msg.type === 'team_markers') { if (teamMembers.has(msg.id)) teamMarks.set(msg.id, { name: msg.name, markers: msg.markers || [] }); }
@@ -4970,7 +5033,7 @@ const channel = (() => {
             // план и киянка: ПКМ (зажать) — круг, ЛКМ плана — поставить деталь
             if (wName === 'План постройки' && window.RustBuilding) {
                 if (e.button === 2) RustBuilding.openWheel('plan');
-                else if (e.button === 0 && !RustBuilding.tryPlace()) showToast('Нельзя построить здесь или не хватает дерева', '#ce422b');
+                else if (e.button === 0 && !RustBuilding.tryPlace()) showToast(RustBuilding.getBlockReason() || 'Нельзя построить здесь или не хватает дерева', '#ce422b');
                 return;
             }
             if (wName === 'Киянка' && window.RustBuilding) {
@@ -4996,7 +5059,7 @@ const channel = (() => {
             if (wName === 'Печка') { tryPlaceFurnace(); return; }
 
             if (window.RustBuilding && RustBuilding.isDeployableName(wName)) {
-                if (!RustBuilding.tryPlace()) showToast('Нельзя установить здесь!', '#ce422b');
+                if (!RustBuilding.tryPlace()) showToast(RustBuilding.getBlockReason() || 'Нельзя установить здесь!', '#ce422b');
                 return;
             }
 
