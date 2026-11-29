@@ -326,6 +326,10 @@
         <div id="bow-charge-bar"><div id="bow-charge-fill"></div></div>
         <div id="hitmarker"></div>
         <div id="fps-box" style="position:fixed;top:24px;left:10px;font-size:10px;color:rgba(255,255,255,0.45);text-shadow:0 1px 2px #000;pointer-events:none;"></div>
+        <div id="build-hp" style="display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);width:260px;max-width:60vw;pointer-events:none;text-align:center;color:#fff;font-weight:bold;text-shadow:0 1px 2px #000;">
+            <div id="build-hp-name" style="font-size:12px;margin-bottom:3px;"></div>
+            <div style="position:relative;height:18px;background:rgba(15,15,15,0.75);border:1px solid rgba(255,255,255,0.35);"><div id="build-hp-fill" style="height:100%;width:100%;"></div><span id="build-hp-text" style="position:absolute;inset:0;font-size:12px;line-height:18px;"></span></div>
+        </div>
         <canvas id="compass" width="1040" height="84"></canvas>
         <div id="marker-layer"></div>
         <div id="ammo-hud" style="display:none;position:fixed;right:20px;bottom:62px;background:rgba(20,20,20,0.75);padding:7px 14px;border-radius:3px;color:#fff;font-weight:bold;font-size:20px;"></div>
@@ -654,7 +658,7 @@
             ['craft-metal-pickaxe', 'Железная кирка', 1, { 'Металл': 90, 'Дерево': 60 }, 'Кованая. Только камень и руда, самая быстрая.'],
             ['craft-furnace', 'Печка', 1, { 'Камень': 100, 'Дерево': 50 }, 'ЛКМ — поставить, E — открыть. Плавит серную и железную руду, делает уголь.'],
             ['craft-bandage', 'Бинт', 1, { 'Ткань': 4 }, 'ЛКМ с бинтом в руках — восстановить 20 здоровья.'],
-            ['craft-satchel', 'Сачель', 1, { 'Порох': 100, 'Ткань': 50, 'Металл': 15 }, 'Взрывчатка. ЛКМ — бросить: прилипает и взрывается через 6 секунд. Ломает постройки и ранит всех рядом, тебя тоже.'],
+            ['craft-satchel', 'Сачель', 1, { 'Порох': 100, 'Ткань': 50, 'Металл': 15 }, 'Взрывчатка. ЛКМ — бросить: прилипает и взрывается через 6 секунд. Урон получает только то, на что она прилипла: постройка, бочка, игрок или бот.'],
             ['craft-gunpowder', 'Порох', 10, { 'Сера': 15, 'Уголь': 10 }, 'Нужен для патронов. За раз получается 10.'],
             ['craft-ammo', 'Патрон', 10, { 'Порох': 15, 'Металл': 20 }, 'Патроны для всего огнестрела. За раз получается 10.'],
             ['craft-revolver', 'Револьвер', 1, { 'Металл': 125, 'Дерево': 50 }, 'Барабан на 8 патронов. ЛКМ — выстрел, ПКМ — прицел, R — перезарядка.'],
@@ -3574,7 +3578,7 @@ const channel = (() => {
         }
 
         // урон по постройке за один взрыв: деревянная дверь или стена (250) — 2 сачели, каменная (500) — 4
-        const SATCHEL = { fuse: 6, build: 130, splash: 40, buildRadius: 2.2, hurtRadius: 4.5, hurt: 90 };
+        const SATCHEL = { fuse: 6, build: 130, hurt: 90 };
         const satchels = new Map(), explosions = [];
         function addSatchel(id, pos, vel, own) {
             const mesh = buildSatchel(); mesh.scale.setScalar(1.6);
@@ -3647,15 +3651,6 @@ const channel = (() => {
             const s = satchels.get(id);
             if (s) { scene.remove(s.mesh); satchels.delete(id); }
         }
-        // расстояние от точки взрыва до детали (с учётом её поворота и размера)
-        function distToPiece(point, p) {
-            const flat = /foundation|floor|ceiling|roof/.test(p.type), small = p.type === 'box' || p.type === 'furnace';
-            const hx = small ? 0.65 : 1.5, hz = flat ? 1.5 : small ? 0.45 : 0.12;
-            const y0 = flat ? p.y - 0.4 : p.y, y1 = flat ? p.y + 0.35 : p.y + (p.type === 'box' ? 0.75 : p.type === 'furnace' ? 1.35 : p.type === 'door' ? 2.1 : 3);
-            const c = Math.cos(p.rotY || 0), sn = Math.sin(p.rotY || 0), dx = point.x - p.x, dz = point.z - p.z;
-            const lx = dx * c - dz * sn, lz = dx * sn + dz * c;
-            return Math.hypot(Math.max(0, Math.abs(lx) - hx), Math.max(0, y0 - point.y, point.y - y1), Math.max(0, Math.abs(lz) - hz));
-        }
         function destroyPiece(p) {
             // вещи из разрушенного сундука или печки не пропадают, а падают мешком
             const inside = worldContainers.get((p.type === 'furnace' ? 'furnace_inv_' : 'box_inv_') + p.id);
@@ -3667,21 +3662,12 @@ const channel = (() => {
             }
             RustBuilding.demolishPiece(p.id, true);
         }
-        function damageBuildings(point, stuckId) {
-            if (!window.RustBuilding) return;
-            const near = piecesList().map(p => ({ p, d: distToPiece(point, p) })).filter(o => o.d <= SATCHEL.buildRadius).sort((a, b) => a.d - b.d);
-            const pieces = RustBuilding.getPieces();
-            // полный урон получает деталь, на которой висела сачель (или самая близкая), остальные — осколками
-            const main = pieces.get(stuckId) || near[0]?.p;
-            let report = '';
-            for (const p of new Set([main, ...near.map(o => o.p)])) {
-                if (!p) continue;
-                p.hp -= p === main ? SATCHEL.build : SATCHEL.splash;
-                if (p === main) report = p.hp > 0 ? `Прочность постройки: ${p.hp}` : 'Постройка разрушена!';
-                if (p.hp <= 0) destroyPiece(p);
-                else channel.postMessage({ type: 'build_damage', server: currentServerId, id: myId, buildId: p.id, hp: p.hp });
-            }
-            if (report) showToast(report, '#e67e22');
+        function damageBuilding(buildId) {
+            const p = window.RustBuilding && RustBuilding.getPieces().get(buildId);
+            if (!p) return;
+            p.hp -= SATCHEL.build;
+            if (p.hp <= 0) destroyPiece(p);
+            else channel.postMessage({ type: 'build_damage', server: currentServerId, id: myId, buildId: p.id, hp: p.hp });
         }
         function explosionEffect(point) {
             const group = new THREE.Group(); group.position.copy(point); scene.add(group);
@@ -3701,20 +3687,13 @@ const channel = (() => {
             removeSatchel(s.id);
             explosionEffect(point);
             channel.postMessage({ type: 'satchel_boom', server: currentServerId, id: myId, satchelId: s.id, pos: point.toArray() });
-            // весь урон считает тот, кто бросил
-            damageBuildings(point, s.buildId);
-            const hurtAt = pos => { const d = pos.distanceTo(point); return d < SATCHEL.hurtRadius ? Math.round(SATCHEL.hurt * (1 - d / SATCHEL.hurtRadius * 0.7)) : 0; };
-            for (const [id, rp] of remotePlayers) {
-                const damage = rp.isDead ? 0 : hurtAt(rp.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)));
-                if (damage) channel.postMessage({ type: 'hit_player', server: currentServerId, id: myId, targetId: id, damage, attackerName: myName, weapon: 'Сачель' });
+            // взрыв не бьёт по площади: урон получает только то, на что прилепили (считает тот, кто бросил)
+            if (s.buildId) damageBuilding(s.buildId);
+            else if (s.attach) channel.postMessage({ type: 'hit_player', server: currentServerId, id: myId, targetId: s.attach.targetId, damage: SATCHEL.hurt, attackerName: myName, weapon: 'Сачель' });
+            else {
+                const barrel = s.barrelId && worldObjects.get(s.barrelId);
+                if (barrel) damageBarrel(barrel, BARREL_HP, point);
             }
-            const mine = isDead ? 0 : hurtAt(camera.position.clone().add(new THREE.Vector3(0, -0.8, 0)));
-            if (mine) {
-                myHp -= Math.max(1, Math.round(mine * (1 - getArmorPercent() / 100))); updateUI();
-                if (window.RustVFX) RustVFX.triggerDamageFlash(damageFlash);
-                if (myHp <= 0) die(myName, 'Сачель');
-            }
-            for (const g of [...worldObjects.values()]) if (g.userData.type === 'barrel' && g.position.distanceTo(point) < 3.5) damageBarrel(g, BARREL_HP, g.position.clone().add(new THREE.Vector3(0, 0.5, 0)));
         }
         // что может остановить сачель: природа, бочки, постройки игроков, стены РТ и люди
         function satchelHit(s, direction, far) {
@@ -3749,6 +3728,29 @@ const channel = (() => {
             const [lx, ly, lz] = s.attach.offset, cs = Math.cos(pose.ry), sn = Math.sin(pose.ry);
             s.mesh.position.set(pose.x + lx * cs + lz * sn, pose.y + ly, pose.z - lx * sn + lz * cs);
         }
+        const PIECE_NAMES = { foundation: 'Фундамент', tri_foundation: 'Треуг. фундамент', floor: 'Потолок', tri_floor: 'Треуг. потолок', wall: 'Стена', half_wall: 'Полустенка', window_wall: 'Стена с окном', doorway: 'Дверной проём', door: 'Дверь', box: 'Большой ящик', furnace: 'Печка' };
+        const BUILD_HP_RANGE = 5.5;
+        let buildHpKey = '';
+        // подошёл и смотришь на постройку — сверху видно её прочность
+        function updateBuildHp(active) {
+            let piece = null;
+            if (active && window.RustBuilding && RustBuilding.getRaycastTargets().length) {
+                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+                const hit = raycaster.intersectObjects(RustBuilding.getRaycastTargets(), false)[0];
+                if (hit && hit.distance <= BUILD_HP_RANGE) piece = RustBuilding.getPieces().get(hit.object.userData.buildId) || null;
+            }
+            const max = piece ? RustBuilding.getMaxHp(piece.tier) : 0, hp = piece ? Math.max(0, Math.ceil(piece.hp)) : 0;
+            const key = piece ? `${piece.type}|${piece.tier}|${hp}` : '';
+            if (key === buildHpKey) return;
+            buildHpKey = key;
+            $('build-hp').style.display = piece ? 'block' : 'none';
+            if (!piece) return;
+            const k = Math.min(1, hp / max);
+            $('build-hp-name').textContent = PIECE_NAMES[piece.type] || 'Постройка';
+            $('build-hp-text').textContent = `${hp}/${max}`;
+            $('build-hp-fill').style.width = (k * 100) + '%';
+            $('build-hp-fill').style.background = k > 0.6 ? '#6e9b2f' : k > 0.3 ? '#c98a1e' : '#c0392b';
+        }
         function updateSatchels(dt) {
             for (const s of [...satchels.values()]) {
                 if (s.server !== currentServerId) { removeSatchel(s.id); continue; }
@@ -3761,6 +3763,8 @@ const channel = (() => {
                     if (hit) {   // прилипает чуть не долетая до поверхности
                         s.mesh.position.addScaledVector(step.normalize(), Math.max(0, hit.distance - 0.1));
                         s.stuck = true; s.buildId = hit.object.userData.buildId || null; playSound('place', 0.5);
+                        const group = hit.object.userData.parentGroup;
+                        s.barrelId = group && group.userData.type === 'barrel' ? group.userData.id : null;
                         const targetId = hit.object.userData.playerId;
                         if (targetId) {
                             attachSatchel(s, targetId);
@@ -3955,7 +3959,7 @@ const channel = (() => {
             const STYLE = {
                 cloth: { main: mat(0xa89878, 1), trim: mat(0x6f624c, 1) },
                 leather: { main: mat(0x6b3f22, 0.8), trim: mat(0x321c0e, 0.9) },
-                hazmat: { main: mat(0xa8892a, 0.85), trim: mat(0x26282a, 0.8) },
+                hazmat: { main: mat(rp.suitColor || 0xa8892a, 0.85), trim: mat(0x26282a, 0.8) },
                 military: { main: mat(0x4b5320, 0.9), trim: mat(0x26282a, 0.85) },
                 iron: { main: mat(0x6e665e, 0.65, 0.6), trim: mat(0x57402e, 0.8, 0.5) }
             };
@@ -4137,6 +4141,242 @@ const channel = (() => {
             if (item === 'Факел') { const f = 1 + Math.sin(time * 19) * 0.12; rp.tpFlame.scale.set(f, 2 - f, f); }
         }
 
+        // ═════════ БОТЫ НА АЭС ═════════
+        // боты общие: ими управляет браузер одного игрока («ведущий»), остальные получают их по сети.
+        // сервер лишь пересылает сообщения. если ведущий вышел или свернул игру, его через пару секунд сменяет другой
+        const BOT = { count: 5, hp: 100, damage: 7, sight: 55, walk: 1.8, run: 4.6, mag: 30, delay: 0.11, reload: 2.2, react: 0.7, wait: 2.5, respawn: 5 * 60, color: 0x1f5fbf, sync: 0.1, takeover: 2500 };
+        let botHost = null, botHeard = 0, botFrame = 0, botSend = 0;
+        const bots = new Map();   // боты лежат и в remotePlayers: так по ним работает всё оружие
+        const between = (a, b) => a + Math.random() * (b - a);
+        // бот не может выйти за забор
+        function clampToNpp(pos) {
+            pos.x = Math.max(NPP.x - NPP.hw + 1.4, Math.min(NPP.x + NPP.hw - 1.4, pos.x));
+            pos.z = Math.max(NPP.z - NPP.hd + 1.4, Math.min(NPP.z + NPP.hd - 1.4, pos.z));
+            return pos;
+        }
+        function botFreeSpot() {
+            for (let i = 0; i < 40; i++) {
+                const x = NPP.x + between(-NPP.hw + 4, NPP.hw - 4), z = NPP.z + between(-NPP.hd + 4, NPP.hd - 4);
+                const out = pushOutOfScenery({ x, y: NPP.y + 1.8, z }, 0.9);
+                if (Math.hypot(out.x - x, out.z - z) < 0.01) return { x, z };
+            }
+            return { x: NPP.x, z: NPP.z };   // перекрёсток дорог всегда свободен
+        }
+        // видно ли из точки a точку b: стены и крупные предметы закрывают обзор
+        function botCanSee(a, b) {
+            const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz || 1;
+            for (const c of sceneryColliders) {
+                const t = ((c.x - a.x) * dx + (c.z - a.z) * dz) / len2;
+                if (t <= 0 || t >= 1 || Math.hypot(a.x + dx * t - c.x, a.z + dz * t - c.z) > c.r) continue;
+                if (a.y + (b.y - a.y) * t < c.top) return false;
+            }
+            if (window.RustBuilding && RustBuilding.getRaycastTargets().length) {
+                const dir = new THREE.Vector3(dx, b.y - a.y, dz), far = dir.length();
+                if (new THREE.Raycaster(new THREE.Vector3(a.x, a.y, a.z), dir.normalize(), 0, far).intersectObjects(RustBuilding.getRaycastTargets(), false).length) return false;
+            }
+            return true;
+        }
+        function spawnBots() {
+            for (const id of [...bots.keys()]) removeBot(id);
+            for (let i = 0; i < BOT.count; i++) createBot('bot_' + i);
+            botHost = null; botHeard = performance.now(); botFrame = 0;
+        }
+        function removeBot(id) {
+            const b = bots.get(id);
+            if (b) scene.remove(b.mesh);
+            bots.delete(id); remotePlayers.delete(id);
+        }
+        function createBot(id) {
+            const at = botFreeSpot(), m = createDetailedPlayerMesh(id, 'Охранник АЭС', 100 + Number(id.slice(4)) * 37);
+            m.hitboxes.forEach(hb => hb.userData.playerId = id); scene.add(m.group);
+            const bot = { ...m, isBot: true, id, name: 'Охранник АЭС', suitColor: BOT.color, mesh: m.group, swingAnim: 0, walkPhase: 0, walkBlend: 0, moveSpeed: 0, lastMove: 0, isDead: false, deathAnim: 0, heldItem: 'SMG', lastSeen: Infinity,
+                prevPos: new THREE.Vector3(at.x, NPP.y, at.z), targetPos: new THREE.Vector3(at.x, NPP.y, at.z), targetYaw: Math.random() * 6.28,
+                hp: BOT.hp, state: 'patrol', timer: between(0, 3), goal: null, seen: null, sees: false, think: Math.random() * 0.2, react: 0, burst: 0, shotWait: 0, ammo: BOT.mag, stuck: 0, detour: 0, detourSide: 1, strafe: 1, dead: 0 };
+            m.group.position.copy(bot.targetPos); m.group.rotation.y = bot.targetYaw;
+            dressPlayer(bot, ['Хазмат костюм']);
+            setRemotePlayerHeldItem(bot, 'SMG');
+            bot.tpFlame.visible = false;
+            bots.set(id, bot); remotePlayers.set(id, bot);
+        }
+        // кого могут видеть боты: ты и остальные игроки (y — высота глаз)
+        function botTargets() {
+            const list = [{ id: myId, x: camera.position.x, y: camera.position.y, z: camera.position.z, alive: !isDead && mainMenu.style.display === 'none', moving: Boolean(keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD'] || !isGrounded) }];
+            for (const [id, rp] of remotePlayers) if (!rp.isBot) list.push({ id, x: rp.targetPos.x, y: rp.targetPos.y + 1.8, z: rp.targetPos.z, alive: !rp.isDead, moving: rp.moveSpeed > 0.6 && performance.now() - rp.lastMove < 300 });
+            return list;
+        }
+        const insideNpp = t => t && t.alive && nppOutside(t.x, t.z) <= 0;
+        // только у ведущего
+        function damageBot(id, damage, attackerId = myId) {
+            const bot = bots.get(id);
+            if (!bot || bot.isDead) return;
+            bot.hp -= damage;
+            if (bot.hp <= 0) { killBot(bot); return; }
+            // подстрелили — идёт разбираться, но только если стрелок внутри АЭС
+            const attacker = botTargets().find(t => t.id === attackerId);
+            if (insideNpp(attacker) && bot.state !== 'chase') {
+                bot.state = 'chase'; bot.targetId = attackerId; bot.seen = { x: attacker.x, z: attacker.z }; bot.timer = 6; bot.react = 0.35;
+            }
+        }
+        function killBot(bot) {
+            bot.isDead = true; bot.dead = 0; bot.moveSpeed = 0; bot.hp = 0;
+            const loot = [{ name: 'Патрон', count: 12 * gatherRate }];
+            if (Math.random() < 0.5) loot.push({ name: 'Металл', count: 20 * gatherRate });
+            if (Math.random() < 0.2) loot.push({ name: 'SMG', count: 1, ammo: 10 });
+            loot.forEach((item, i) => {
+                const a = i * 2.1;
+                const drop = { id: `drop_${bot.id}_${i}_${Date.now()}`, item, x: bot.targetPos.x + Math.cos(a) * 0.5, z: bot.targetPos.z + Math.sin(a) * 0.5, expires: Date.now() + SACK_LIFETIME };
+                spawnDroppedItem(drop);
+                channel.postMessage({ type: 'spawn_drop', server: currentServerId, id: myId, drop });
+            });
+            if (camera.position.distanceTo(bot.mesh.position) < 80) showToast('Охранник АЭС убит', '#e67e22');
+            sendBotState();
+        }
+        // попадания по ботам: ведущий считает сам, остальные сообщают ему
+        const sendToServer = channel.postMessage.bind(channel);
+        channel.postMessage = msg => {
+            if (msg.type !== 'hit_player' || !bots.has(msg.targetId)) return sendToServer(msg);
+            if (botHost === myId) damageBot(msg.targetId, msg.damage);
+            else sendToServer({ type: 'bot_hit', server: msg.server, id: myId, botId: msg.targetId, damage: msg.damage });
+        };
+        function sendBotState() {
+            const round = v => Math.round(v * 100) / 100;
+            sendToServer({ type: 'bots_state', server: currentServerId, id: myId,
+                list: [...bots.values()].map(b => [b.id, round(b.targetPos.x), round(b.targetPos.y), round(b.targetPos.z), round(b.targetYaw), b.hp, b.isDead ? 1 : 0, performance.now() - b.lastMove < 160 ? b.moveSpeed : 0, round(b.dead)]) });
+        }
+        function receiveBotState(msg) {
+            // два ведущих одновременно: остаётся тот, у кого id меньше
+            if (botHost === myId && myId < msg.id) return;
+            botHost = msg.id; botHeard = performance.now();
+            for (const [id, x, y, z, yawTo, hp, dead, speed, deadTime] of msg.list) {
+                const bot = bots.get(id);
+                if (!bot) continue;
+                if (bot.isDead && !dead) { bot.isDead = false; bot.deathAnim = 0; bot.mesh.position.set(x, y, z); bot.headPivot.rotation.set(0, 0, 0); }
+                if (!bot.isDead && dead) { bot.isDead = true; if (camera.position.distanceTo(bot.mesh.position) < 80) showToast('Охранник АЭС убит', '#e67e22'); }
+                bot.targetPos.set(x, y, z); bot.targetYaw = yawTo; bot.hp = hp; bot.dead = deadTime;
+                if (speed > 0) { bot.moveSpeed = speed; bot.lastMove = performance.now(); }
+            }
+        }
+        // выстрел бота: трассер видят все, урон получает только цель
+        function receiveBotShot(msg) {
+            showShot(msg.from, msg.to, false, false);
+            if (msg.targetId !== myId || !msg.damage || isDead || !isGameStarted || mainMenu.style.display !== 'none') return;
+            myHp -= Math.max(1, Math.round(msg.damage * (1 - getArmorPercent() / 100))); updateUI();
+            if (window.RustVFX) RustVFX.triggerDamageFlash(damageFlash);
+            if (myHp <= 0) die('Охранник АЭС', 'SMG');
+        }
+
+        function moveBot(bot, tx, tz, speed, dt) {
+            const p = bot.targetPos, dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
+            if (dist < 0.3) return true;
+            let angle = Math.atan2(dz, dx);
+            if (bot.detour > 0) { bot.detour -= dt; angle += bot.detourSide * 1.7; }   // обходим препятствие
+            const step = Math.min(dist, speed * dt), from = { x: p.x, z: p.z };
+            const next = clampToNpp(pushOutOfScenery({ x: p.x + Math.cos(angle) * step, y: NPP.y + 1.8, z: p.z + Math.sin(angle) * step }, 0.38));
+            p.set(next.x, getTerrainHeight(next.x, next.z) + 0.04, next.z);
+            bot.stuck = Math.hypot(next.x - from.x, next.z - from.z) < step * 0.5 ? bot.stuck + dt : 0;
+            if (bot.stuck > 0.25) { bot.stuck = 0; bot.detour = between(0.5, 1.2); bot.detourSide = Math.random() < 0.5 ? -1 : 1; }
+            bot.moveSpeed = speed; bot.lastMove = performance.now();
+            return false;
+        }
+        const faceTo = (bot, x, z) => { bot.targetYaw = Math.atan2(-(x - bot.targetPos.x), -(z - bot.targetPos.z)); };
+        function botShoot(bot, target, dist, dt) {
+            if ((bot.shotWait -= dt) > 0) return;
+            if (!bot.ammo) { bot.ammo = BOT.mag; bot.shotWait = BOT.reload; return; }
+            if (bot.burst <= 0) { bot.burst = Math.floor(between(3, 7)); bot.shotWait = between(0.6, 1.3); return; }
+            bot.burst--; bot.ammo--; bot.shotWait = BOT.delay;
+            const fx = -Math.sin(bot.targetYaw), fz = -Math.cos(bot.targetYaw);
+            const from = [bot.targetPos.x + fx * 0.7, bot.targetPos.y + 1.35, bot.targetPos.z + fz * 0.7];
+            // чем дальше и чем быстрее цель, тем чаще мимо
+            const hit = Math.random() < Math.max(0.1, 0.55 * (1 - dist / 70)) * (target.moving ? 0.65 : 1);
+            const miss = () => (hit ? 0 : between(0.5, 1.3) * (Math.random() < 0.5 ? -1 : 1));
+            const shot = { type: 'bot_shot', server: currentServerId, id: myId, from, to: [target.x + miss(), target.y - 0.4 + miss() * 0.5, target.z + miss()], targetId: target.id, damage: hit ? BOT.damage : 0 };
+            sendToServer(shot);
+            receiveBotShot(shot);
+        }
+        function updateBot(bot, dt, targets) {
+            if (bot.isDead) {
+                bot.dead += dt;
+                if (bot.dead > BOT.respawn) { removeBot(bot.id); createBot(bot.id); }
+                return;
+            }
+            const p = bot.targetPos, far = t => Math.hypot(t.x - p.x, t.z - p.z);
+            if ((bot.think -= dt) <= 0) {
+                bot.think = 0.2;
+                const front = t => (-Math.sin(bot.targetYaw) * (t.x - p.x) - Math.cos(bot.targetYaw) * (t.z - p.z)) / (far(t) || 1);
+                const visible = t => insideNpp(t) && far(t) < BOT.sight && botCanSee({ x: p.x, y: p.y + 1.6, z: p.z }, { x: t.x, y: t.y - 0.2, z: t.z });
+                const current = targets.find(t => t.id === bot.targetId);
+                if (bot.state === 'chase' && current && visible(current)) bot.sees = true;
+                else {
+                    // замечает перед собой или совсем рядом; в погоне и ожидании — в любую сторону
+                    const alert = bot.state === 'chase' || bot.state === 'wait';
+                    const found = targets.filter(t => (alert || front(t) > -0.2 || far(t) < 10) && visible(t)).sort((a, b) => far(a) - far(b))[0];
+                    bot.sees = Boolean(found);
+                    if (found) {
+                        if (bot.state !== 'chase' || bot.targetId !== found.id) bot.react = bot.state === 'patrol' ? BOT.react : BOT.react * 0.5;
+                        bot.state = 'chase'; bot.targetId = found.id;
+                    }
+                }
+                if (bot.sees && bot.state === 'chase') { const t = targets.find(o => o.id === bot.targetId); bot.seen = { x: t.x, z: t.z }; bot.timer = 6; }
+            }
+            const target = targets.find(t => t.id === bot.targetId);
+            const px = target?.x ?? p.x, pz = target?.z ?? p.z, dist = Math.hypot(px - p.x, pz - p.z);
+            const alive = Boolean(target?.alive), inside = insideNpp(target);
+            if (bot.state === 'chase') {
+                if (!alive) { bot.state = 'patrol'; bot.goal = null; bot.timer = 1; }
+                else if (!inside) { bot.state = 'wait'; bot.timer = BOT.wait; bot.burst = 0; bot.sees = false; }   // цель вышла за забор
+                else if (bot.sees) {
+                    faceTo(bot, px, pz);
+                    if ((bot.strafeTime = (bot.strafeTime || 0) - dt) <= 0) { bot.strafeTime = between(1, 2.5); bot.strafe = [-1, 0, 1][Math.floor(Math.random() * 3)]; }
+                    if (dist > 16) moveBot(bot, px, pz, BOT.run, dt);
+                    else {
+                        const ux = (px - p.x) / (dist || 1), uz = (pz - p.z) / (dist || 1), back = dist < 6 ? -2 : 0;
+                        if (back || bot.strafe) moveBot(bot, p.x + ux * back - uz * bot.strafe * 2, p.z + uz * back + ux * bot.strafe * 2, BOT.walk * 1.3, dt);
+                    }
+                    if ((bot.react -= dt) <= 0) botShoot(bot, target, dist, dt);
+                } else {
+                    // потерял из виду: бежит туда, где видел в последний раз
+                    bot.timer -= dt;
+                    faceTo(bot, bot.seen.x, bot.seen.z);
+                    const there = moveBot(bot, bot.seen.x, bot.seen.z, BOT.run, dt);
+                    if (bot.timer <= 0 || there && bot.timer < 4) { bot.state = 'patrol'; bot.goal = null; bot.timer = 1; }
+                }
+            } else if (bot.state === 'wait') {
+                // стоит пару секунд и смотрит вслед, потом уходит по своим делам
+                if ((bot.timer -= dt) <= 0) { bot.state = 'patrol'; bot.goal = botFreeSpot(); bot.timer = 0; }
+            } else if (bot.timer > 0) {
+                bot.timer -= dt;
+            } else {
+                if (!bot.goal) { bot.goal = botFreeSpot(); bot.walkTime = 0; }
+                faceTo(bot, bot.goal.x, bot.goal.z);
+                bot.walkTime = (bot.walkTime || 0) + dt;
+                if (moveBot(bot, bot.goal.x, bot.goal.z, BOT.walk, dt) || bot.walkTime > 25) { bot.goal = null; bot.timer = between(1, 4); }
+            }
+        }
+        function updateBots(dt) {
+            if (!isGameStarted || !bots.size) return;
+            const now = performance.now();
+            // игра была свёрнута: сначала слушаем, не ведёт ли ботов уже кто-то другой
+            if (botFrame && now - botFrame > 1500) { botHost = null; botHeard = now; }
+            botFrame = now;
+            if (botHost !== myId && now - botHeard > BOT.takeover) botHost = myId;
+            const targets = botHost === myId ? botTargets() : null;
+            // пока рядом с АЭС никого нет, боты «спят» и не нагружают игру
+            const awake = targets && targets.some(t => nppOutside(t.x, t.z) < 110);
+            const near = nppOutside(camera.position.x, camera.position.z) < 110;
+            for (const bot of [...bots.values()]) {
+                if (targets) {
+                    if (awake || bot.isDead) updateBot(bot, dt, targets);
+                    else { bot.state = 'patrol'; bot.goal = null; }
+                } else if (bot.isDead) bot.dead += dt;
+                const current = bots.get(bot.id);
+                current.mesh.visible = near && !(current.isDead && current.dead > 20);
+            }
+            if (targets && (botSend -= dt) <= 0) {
+                botSend = awake ? BOT.sync : 1;   // когда всё тихо, шлём редко
+                sendBotState();
+            }
+        }
+
         // замах -> резкий удар -> возврат; p идёт от 0 до 1
         function swingCurve(p) {
             const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -4239,6 +4479,9 @@ const channel = (() => {
                     const s = satchels.get(msg.satchelId);
                     if (s) { attachSatchel(s, msg.targetId, msg.offset); if (msg.targetId === myId) showToast('На тебя прилепили сачель!', '#ce422b'); }
                 }
+                else if (msg.type === 'bots_state') receiveBotState(msg);
+                else if (msg.type === 'bot_hit') { if (botHost === myId) damageBot(msg.botId, msg.damage, msg.id); }
+                else if (msg.type === 'bot_shot') receiveBotShot(msg);
                 else if (msg.type === 'satchel_boom') { removeSatchel(msg.satchelId); explosionEffect(new THREE.Vector3(...msg.pos)); }
                 else if (msg.type === 'build_damage' && window.RustBuilding) { const p = RustBuilding.getPieces().get(msg.buildId); if (p) p.hp = Math.min(p.hp, msg.hp); }
                 else if (msg.type === 'team_markers') { if (teamMembers.has(msg.id)) teamMarks.set(msg.id, { name: msg.name, markers: msg.markers || [] }); }
@@ -4472,13 +4715,13 @@ const channel = (() => {
             currentServerId = serverId; gatherRate = serverId === '2x' ? 2 : 1;
             serverIndicator.innerHTML = serverId === '2x' ? 'FAST ISLAND #2 · 2X' : 'MAIN ISLAND #1 · 1X';
             if (changed) {
-                for (const rp of remotePlayers.values()) scene.remove(rp.mesh); remotePlayers.clear();
+                for (const rp of remotePlayers.values()) scene.remove(rp.mesh); remotePlayers.clear(); bots.clear();
                 for (const id of Array.from(worldContainers.keys())) removeWorldContainer(id);
                 for (const id of Array.from(droppedItems.keys())) removeDroppedItem(id);
                 if (window.RustBuilding) RustBuilding.clearAll();
                 teamMembers.clear(); pendingTeamInvite = null;
                 chatMessages.innerHTML = ''; spawnWorldResources(); captureLootDefs(); resetStarterInventory(); spawnPlayer(); isGameStarted = true;
-                loadWorld();
+                loadWorld(); spawnBots();
                 if (loadPlayer()) showToast('Сохранение загружено');
                 saveReady = true; saveGame();
             }
@@ -5489,11 +5732,14 @@ const channel = (() => {
             }
 
             updateFastLoot(dt);
+            updateBots(dt);
             updateSatchels(dt);
             updateSatchelAnim(dt);
             updateCulling(dt);
             const lookNow = performance.now() - lastLookCheck >= 80;
             if (lookNow) lastLookCheck = performance.now();
+
+            if (lookNow) updateBuildHp(isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen);
 
             if (isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen) {
               if (lookNow) {
@@ -5536,7 +5782,7 @@ const channel = (() => {
                     if (pHits.length && pHits[0].distance <= 4.2) {
                         const pid = pHits[0].object.userData.playerId;
                         const rp = remotePlayers.get(pid);
-                        if (rp && !teamMembers.has(pid)) found = { kind: 'player', id: pid, name: rp.name, label: `Пригласить ${rp.name} в команду` };
+                        if (rp && !rp.isBot && !teamMembers.has(pid)) found = { kind: 'player', id: pid, name: rp.name, label: `Пригласить ${rp.name} в команду` };
                     }
                 }
 
