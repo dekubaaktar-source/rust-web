@@ -15,6 +15,7 @@ window.RustBuilding = (function () {
     let ghostGroup = null;
     let ghostMatValid = null;
     let ghostMatInvalid = null;
+    let blockFn = null;
     let selectedType = 'foundation';
     let rotationStep = 0;
     let currentPreview = null;
@@ -214,6 +215,23 @@ window.RustBuilding = (function () {
         return geo;
     }
 
+    // ножки фундамента: у каждой своя длина — до земли под этим углом
+    function addLegs(group, material, corners) {
+        group.userData.legs = corners.map(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1, 0.32), material);
+            leg.position.set(lx, -0.4, lz); leg.scale.set(1, 0.8, 1); leg.userData.corner = [lx, lz];
+            group.add(leg); return leg;
+        });
+    }
+    function fitLegs(group, x, y, z, rotY) {
+        for (const leg of group.userData.legs || []) {
+            const [lx, lz] = leg.userData.corner, cs = Math.cos(rotY), sn = Math.sin(rotY);
+            const ground = getTerrainHeightFn(x + lx * cs + lz * sn, z - lx * sn + lz * cs);
+            const length = Math.max(0.6, y - ground + 0.4);   // чуть уходит в землю
+            leg.position.y = -length / 2; leg.scale.set(1, length, 1);
+        }
+    }
+
     function createPieceGeometryGroup(type, tier, isGhost = false, isOpen = false, lockState = null) {
         const g = new THREE.Group();
         const mat = isGhost
@@ -222,12 +240,14 @@ window.RustBuilding = (function () {
 
         if (type === 'foundation') {
             const top = new THREE.Mesh(new THREE.BoxGeometry(GRID, 0.35, GRID), mat); top.position.y = 0.175;
-            const base = new THREE.Mesh(new THREE.BoxGeometry(GRID * 0.94, 1.2, GRID * 0.94), mat); base.position.y = -0.45;
+            const base = new THREE.Mesh(new THREE.BoxGeometry(GRID * 0.94, 0.22, GRID * 0.94), mat); base.position.y = -0.08;
             g.add(top, base);
+            addLegs(g, mat, [[-1.31, -1.31], [1.31, -1.31], [1.31, 1.31], [-1.31, 1.31]]);
         } else if (type === 'tri_foundation') {
             const top = new THREE.Mesh(createTriangleGeometry(GRID, 0.35, 0), mat);
-            const base = new THREE.Mesh(createTriangleGeometry(GRID * 0.94, 1.2, -1.2), mat);
+            const base = new THREE.Mesh(createTriangleGeometry(GRID * 0.94, 0.22, -0.19), mat);
             g.add(top, base);
+            addLegs(g, mat, [[-1.2, TRI_H / 3 * 0.8], [1.2, TRI_H / 3 * 0.8], [0, -TRI_H * 2 / 3 * 0.8]]);
         } else if (type === 'floor') {
             const slab = new THREE.Mesh(new THREE.BoxGeometry(GRID, 0.22, GRID), mat);
             g.add(slab);
@@ -435,6 +455,20 @@ window.RustBuilding = (function () {
         return false;
     }
 
+    // расстояние по земле от точки до площади, которую займёт деталь (0 и меньше — внутри)
+    function footprint(type, x, z, rotY) {
+        if (isFoundationType(type) || isFloorType(type)) {
+            const edges = getEdges({ type, x, z, rotY });
+            return (px, pz) => Math.max(...edges.map(e => (px - x) * Math.cos(e.dir) + (pz - z) * Math.sin(e.dir) - inradius(type)));
+        }
+        const [halfX, halfZ] = type === 'box' ? [0.7, 0.39] : type === 'furnace' ? [0.55, 0.55] : [GRID / 2 - 0.1, 0.11];
+        const cs = Math.cos(rotY), sn = Math.sin(rotY);
+        return (px, pz) => {
+            const dx = px - x, dz = pz - z;
+            return Math.hypot(Math.max(0, Math.abs(dx * cs - dz * sn) - halfX), Math.max(0, Math.abs(dx * sn + dz * cs) - halfZ));
+        };
+    }
+
     function computePlacement(targetType, yaw, isDeployableItem) {
         const aim = getAim();
         const spot = aimPoint(aim);
@@ -518,7 +552,14 @@ window.RustBuilding = (function () {
             else { apply(); snapTargetId = best.id; }
         }
 
-        return { x, y, z, rotY, valid, snapTargetId, targetType, isDeployableItem };
+        // дороги, РТ, деревья, камни и прочие предметы
+        let blockReason = null;
+        if (targetType !== 'codelock' && targetType !== 'door' && blockFn) {
+            blockReason = blockFn({ x, y, z, height: isFoundationType(targetType) ? 2.2 : WALL_TYPES.includes(targetType) ? wallHeight(targetType) : 1, distance: footprint(targetType, x, z, rotY) });
+            if (blockReason) valid = false;
+        }
+
+        return { x, y, z, rotY, valid, snapTargetId, targetType, isDeployableItem, blockReason };
     }
 
     function updatePreview(heldItemName, yaw) {
@@ -539,6 +580,7 @@ window.RustBuilding = (function () {
         ghostGroup.visible = true;
         ghostGroup.position.set(currentPreview.x, currentPreview.y, currentPreview.z);
         ghostGroup.rotation.y = currentPreview.rotY;
+        if (ghostGroup.children[0]) fitLegs(ghostGroup.children[0], currentPreview.x, currentPreview.y, currentPreview.z, currentPreview.rotY);
         setGhostMaterial(currentPreview.valid);
     }
 
@@ -562,6 +604,7 @@ window.RustBuilding = (function () {
         const mesh = createPieceGeometryGroup(data.type, data.tier || 'wood', false, !!data.isOpen, data.lock || null);
         mesh.position.set(data.x, data.y, data.z);
         mesh.rotation.y = data.rotY;
+        fitLegs(mesh, data.x, data.y, data.z, data.rotY);
 
         const outlineMesh = createBlueOutlineForMesh(mesh);
         mesh.add(outlineMesh);
@@ -667,6 +710,7 @@ window.RustBuilding = (function () {
         p.mesh.traverse(c => { if (c.isMesh && c.parent !== p.outlineMesh) c.material = mat; });
     }
 
+    const BREAK_FX_RANGE = 16;
     function demolishPiece(buildId, sendNet = false) {
         const p = pieces.get(buildId);
         if (!p) return;
@@ -678,8 +722,11 @@ window.RustBuilding = (function () {
         for (let i = buildRaycastTargets.length - 1; i >= 0; i--) {
             if (buildRaycastTargets[i].userData.buildId === buildId) buildRaycastTargets.splice(i, 1);
         }
-        if (window.RustVFX) RustVFX.spawnBarrelBreak(new THREE.Vector3(p.x, p.y + 0.5, p.z));
-        if (playSoundFn) playSoundFn('barrel');
+        // эффект разрушения трясёт камеру, поэтому запускаем его и звук только у тех, кто рядом
+        if (Math.hypot(p.x - cameraRef.position.x, p.z - cameraRef.position.z) < BREAK_FX_RANGE) {
+            if (window.RustVFX) RustVFX.spawnBarrelBreak(new THREE.Vector3(p.x, p.y + 0.5, p.z));
+            if (playSoundFn) playSoundFn('barrel');
+        }
         if (sendNet && broadcastFn) broadcastFn({ type: 'build_demolish', buildId });
     }
 
@@ -832,6 +879,7 @@ window.RustBuilding = (function () {
         sceneRef = opts.scene; cameraRef = opts.camera; getTerrainHeightFn = opts.getTerrainHeight;
         broadcastFn = opts.broadcast; consumeResFn = opts.consumeResource; getResFn = opts.getTotalResource;
         playSoundFn = opts.playSound; showToastFn = opts.showToast;
+        blockFn = opts.getBlockReason;
         spawnContainerFn = opts.spawnContainer; removeContainerFn = opts.removeContainer;
         myIdRef = opts.myIdRef; isTeamFn = opts.isTeamFn; consumeHeldItemFn = opts.consumeHeldItem;
 
@@ -846,6 +894,7 @@ window.RustBuilding = (function () {
     return {
         init, updatePreview, updateHammerHighlight, rotatePiece, tryPlace,
         openWheel, closeWheelAndApply, isWheelOpen, isPinOpen,
+        getBlockReason: () => currentPreview?.blockReason || null,
         spawnPiece, applyTierVisuals, setDoorState, setFurnaceLitVisuals, applyLockState, demolishPiece,
         interactWithPiece, resolveCollisions, clearAll,
         getPieces: () => pieces,
