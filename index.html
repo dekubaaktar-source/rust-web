@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>RUST WEB — Like a Rust</title>
     <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
     <script src="vfx.js"></script>
@@ -189,13 +190,55 @@
         #hitmarker::before { top: 12px; width: 26px; background: linear-gradient(90deg, var(--c) 0 34%, transparent 34% 66%, var(--c) 66%); }
         #hitmarker::after { left: 12px; height: 26px; background: linear-gradient(180deg, var(--c) 0 34%, transparent 34% 66%, var(--c) 66%); }
         #hitmarker.head::before, #hitmarker.head::after { --c: #ff3a2a; }
-        #compass { position: fixed; top: 4px; left: 50%; transform: translateX(-50%); width: 520px; max-width: 70vw; pointer-events: none; }
+        #compass { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.28) 25% 75%, transparent); position: fixed; top: 4px; left: 50%; transform: translateX(-50%); width: 520px; max-width: 70vw; pointer-events: none; }
         #marker-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
         .world-marker { position: absolute; transform: translate(-50%, -100%); text-align: center; font: bold 11px 'Segoe UI', sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
         .world-marker i { display: block; width: 11px; height: 11px; margin: 2px auto 0; transform: rotate(45deg); border: 1.5px solid #000; }
         #toast-msg { margin-top: 36px; }
         .map-help { font-size: 11px; color: #aaa49a; margin-top: 6px; max-width: 520px; }
         #map-canvas { cursor: crosshair; }
+        #touch-ui, #rotate-hint, #touch-item-bar { display: none; }
+        body.touch { touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+        body.touch canvas { touch-action: none; }
+        body.touch #touch-ui { position: fixed; inset: 0; z-index: 46; pointer-events: none; }
+        .t-btn { position: absolute; pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center; flex-direction: column; border-radius: 50%; background: rgba(20,18,15,0.45); border: 1.5px solid rgba(255,255,255,0.35); color: #fff; font-size: 22px; line-height: 1; }
+        .t-btn small { font-size: 9px; margin-top: 3px; letter-spacing: 0.5px; }
+        .t-btn.down { background: rgba(206,66,43,0.65); }
+        #t-attack { right: calc(22px + env(safe-area-inset-right)); bottom: 92px; width: 78px; height: 78px; font-size: 30px; }
+        #t-alt { right: calc(112px + env(safe-area-inset-right)); bottom: 70px; width: 58px; height: 58px; }
+        #t-jump { right: calc(22px + env(safe-area-inset-right)); bottom: 182px; width: 56px; height: 56px; }
+        #t-reload { right: calc(94px + env(safe-area-inset-right)); bottom: 144px; width: 50px; height: 50px; }
+        #t-mark { right: calc(158px + env(safe-area-inset-right)); bottom: 138px; width: 44px; height: 44px; font-size: 18px; }
+        #t-use { left: 62%; top: 52%; width: 62px; height: 62px; display: none; background: rgba(43,130,206,0.6); }
+        #t-top { position: absolute; top: 6px; right: calc(8px + env(safe-area-inset-right)); display: flex; gap: 6px; }
+        #t-top .t-btn { position: static; width: 38px; height: 38px; border-radius: 6px; font-size: 18px; }
+        #t-stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.2); left: 100px; top: calc(100% - 110px); }
+        #t-knob { position: absolute; left: 32px; top: 32px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.35); }
+        #t-stick.sprint { border-color: #ffd21f; }
+        body.touch.overlay-open :is(#t-stick, #t-attack, #t-alt, #t-jump, #t-reload, #t-mark, #t-use) { display: none !important; }
+        body.touch #hud-hotbar { pointer-events: auto; transform: translateX(-50%) scale(0.82); transform-origin: bottom center; }
+        body.touch #hud-vitals { left: 10px !important; right: auto !important; top: 40px !important; bottom: auto !important; }
+        body.touch #chat-container, body.touch #chat-container #chat-messages { pointer-events: none !important; }
+        body.touch #chat-input { pointer-events: auto; }
+        body.touch #chat-container { left: 10px !important; top: 130px !important; bottom: auto !important; max-width: 230px; }
+        body.touch #chat-messages { max-height: 80px; }
+        body.touch #ammo-hud { right: 50% !important; transform: translateX(50%); bottom: 72px !important; }
+        body.touch #compass { width: 340px; max-width: 42vw; }
+        body.touch .map-wrapper { zoom: var(--map-zoom, 1); }
+        body.touch .inv-workspace, body.touch #top-tabs-bar { zoom: var(--inv-zoom, 1); }
+        body.touch #main-menu { overflow-y: auto; padding: 14px 18px; justify-content: flex-start; touch-action: pan-y; }
+        body.touch .server-browser { margin: 12px auto; flex-shrink: 0; }
+        body.touch :is(.craft-list, #mod-grid) { touch-action: pan-y; }
+        body.touch #touch-item-bar { position: fixed; top: 6px; left: 8px; z-index: 47; gap: 8px; align-items: center; background: rgba(20,18,15,0.95); padding: 6px 10px; border-radius: 6px; pointer-events: auto; white-space: nowrap; font-size: 12px; }
+        #touch-item-bar button { background: #4a463f; color: #fff; border: 0; border-radius: 4px; padding: 9px 12px; font-size: 12px; font-weight: bold; }
+        .rust-slot.picked { outline: 2px solid #ffd21f; outline-offset: -2px; }
+        body.touch #rust-wheel-overlay { touch-action: none; }
+        /* круг перерисовывается под пальцем: касание должен получать сам фон, иначе оно теряется */
+        body.touch #rust-wheel-overlay * { pointer-events: none !important; }
+        body.touch #rust-wheel-overlay > * { zoom: var(--wheel-zoom, 1); }
+        @media (orientation: portrait) {
+            body.touch #rotate-hint { display: flex; position: fixed; inset: 0; z-index: 200; background: #121212; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; }
+        }
     </style>
 </head>
 <body>
@@ -237,6 +280,7 @@
         <div id="interact-prompt"><span>E</span> <span id="prompt-text" style="background:none;padding:0;">Взаимодействовать</span></div>
         <div id="bow-charge-bar"><div id="bow-charge-fill"></div></div>
         <div id="hitmarker"></div>
+        <div id="fps-box" style="position:fixed;top:24px;left:10px;font-size:10px;color:rgba(255,255,255,0.45);text-shadow:0 1px 2px #000;pointer-events:none;"></div>
         <canvas id="compass" width="1040" height="84"></canvas>
         <div id="marker-layer"></div>
         <div id="ammo-hud" style="display:none;position:fixed;right:20px;bottom:62px;background:rgba(20,20,20,0.75);padding:7px 14px;border-radius:3px;color:#fff;font-weight:bold;font-size:20px;"></div>
@@ -245,6 +289,22 @@
         <div id="hud-hotbar"></div>
         <div id="chat-container"><div id="chat-messages"></div><input type="text" id="chat-input" placeholder="Напишите в чат..." maxlength="80"></div>
     </div>
+
+    <div id="touch-ui">
+        <div id="t-stick"><div id="t-knob"></div></div>
+        <div class="t-btn" id="t-attack">✊<small>ДЕЙСТВИЕ</small></div>
+        <div class="t-btn" id="t-alt">🎯<small>ПКМ</small></div>
+        <div class="t-btn" id="t-jump">⤴<small>ПРЫЖОК</small></div>
+        <div class="t-btn" id="t-reload">⟳<small>R</small></div>
+        <div class="t-btn" id="t-mark">📍</div>
+        <div class="t-btn" id="t-use">✋<small>ВЗЯТЬ</small></div>
+        <div id="t-top">
+            <div class="t-btn" data-key="Tab">🎒</div><div class="t-btn" data-key="KeyQ">🔨</div><div class="t-btn" data-key="KeyG">🗺️</div>
+            <div class="t-btn" data-key="Enter">💬</div><div class="t-btn" data-key="KeyM">🛠</div><div class="t-btn" data-key="KeyP">☰</div>
+        </div>
+    </div>
+    <div id="touch-item-bar"><span id="touch-item-name"></span><button data-act="equip">Надеть / в пояс</button><button data-act="drop">Выбросить</button><button data-act="cancel">✕</button></div>
+    <div id="rotate-hint">📱↻<br>Поверни телефон горизонтально</div>
 
     <div id="map-screen">
         <div class="map-wrapper">
@@ -657,23 +717,7 @@
                         e.stopPropagation();
                         slot.classList.remove('drag-over');
                         if (!draggedItem) return;
-                        const fromArr = getZoneArray(draggedItem.zone), toArr = getZoneArray(zone);
-                        if (fromArr && toArr && (draggedItem.zone !== zone || draggedItem.index !== i)) {
-                            const src = fromArr[draggedItem.index], dst = toArr[i];
-                            if (!canPlaceItem(zone, i, src) || !canPlaceItem(draggedItem.zone, draggedItem.index, dst)) {
-                                showToast('Эта вещь не подходит в этот слот', '#ce422b');
-                            } else if (dst && src && dst.name === src.name && isStackable(src.name)) {
-                                const move = Math.min(MAX_STACK - dst.count, src.count);
-                                dst.count += move; src.count -= move;
-                                if (src.count <= 0) fromArr[draggedItem.index] = null;
-                            } else {
-                                toArr[i] = src; fromArr[draggedItem.index] = dst;
-                            }
-                            if (zone === 'wear') enforceSuit(i);
-                            if (draggedItem.zone === 'wear' && fromArr[draggedItem.index]) enforceSuit(draggedItem.index);
-                            if (draggedItem.zone === 'loot' || zone === 'loot') syncContainerUpdate(openedContainerId);
-                            renderAllInventories();
-                        }
+                        moveSlot(draggedItem.zone, draggedItem.index, zone, i);
                         draggedItem = null; dragGhost.style.display = 'none';
                     };
                     container.appendChild(slot);
@@ -701,19 +745,40 @@
                 const insideChar = charRect.width > 0 && e.clientX >= charRect.left && e.clientX <= charRect.right && e.clientY >= charRect.top && e.clientY <= charRect.bottom;
 
                 if (!insideInv && !insideLoot && !insideChar && isInvOpen) {
-                    const fromArr = getZoneArray(draggedItem.zone);
-                    const itemToDrop = fromArr ? fromArr[draggedItem.index] : null;
-                    if (itemToDrop) {
-                        fromArr[draggedItem.index] = null;
-                        if (draggedItem.zone === 'loot') syncContainerUpdate(openedContainerId);
-                        dropSingleItemToWorld(itemToDrop);
-                        renderAllInventories();
-                    }
+                    dropSlot(draggedItem.zone, draggedItem.index);
                 }
                 draggedItem = null; dragGhost.style.display = 'none';
                 document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
             }
         };
+
+        function moveSlot(fromZone, from, zone, i) {
+            const fromArr = getZoneArray(fromZone), toArr = getZoneArray(zone);
+            if (!fromArr || !toArr || (fromZone === zone && from === i)) return;
+            const src = fromArr[from], dst = toArr[i];
+            if (!src) return;
+            if (!canPlaceItem(zone, i, src) || !canPlaceItem(fromZone, from, dst)) {
+                showToast('Эта вещь не подходит в этот слот', '#ce422b'); return;
+            } else if (dst && dst.name === src.name && isStackable(src.name)) {
+                const move = Math.min(MAX_STACK - dst.count, src.count);
+                dst.count += move; src.count -= move;
+                if (src.count <= 0) fromArr[from] = null;
+            } else {
+                toArr[i] = src; fromArr[from] = dst;
+            }
+            if (zone === 'wear') enforceSuit(i);
+            if (fromZone === 'wear' && fromArr[from]) enforceSuit(from);
+            if (fromZone === 'loot' || zone === 'loot') syncContainerUpdate(openedContainerId);
+            renderAllInventories();
+        }
+        function dropSlot(zone, i) {
+            const arr = getZoneArray(zone), item = arr ? arr[i] : null;
+            if (!item) return;
+            arr[i] = null;
+            if (zone === 'loot') syncContainerUpdate(openedContainerId);
+            dropSingleItemToWorld(item);
+            renderAllInventories();
+        }
 
         function stopFastLoot() { lootQueue.length = 0; fastLootProgress = 0; fastLootRing.style.display = 'none'; }
         function queueFastLoot(i) {
@@ -924,13 +989,14 @@ const channel = (() => {
     connect();
     return api;
 })();
+        const isTouch = /[?&]touch=1/.test(location.search) || Boolean(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
         const remotePlayers = new Map(), serverOnlineTrackers = { vanilla: new Map(), '2x': new Map() };
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0xa9c8dc);
         scene.fog = new THREE.FogExp2(0xa9c8dc, 0.0018);
         const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1500);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
         renderer.setSize(innerWidth, innerHeight);
         renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
         document.body.appendChild(renderer.domElement);
@@ -1172,6 +1238,11 @@ const channel = (() => {
                 else for (let i = 0; i < n.attributes.position.count; i++) uvs.push(0, 0);
             }
             const out = new THREE.BufferGeometry();
+            if (list.length && list.every(g => g.attributes.color)) {
+                const col = [];
+                for (const g of list) for (const v of (g.index ? g.toNonIndexed() : g).attributes.color.array) col.push(v);
+                out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            }
             out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
             out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
             out.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -1332,9 +1403,9 @@ const channel = (() => {
         // сачель: холщовый мешок с порохом, стянутый ремнями, с фитилём
         function buildSatchel() {
             const g = new THREE.Group(), bag = mat(0x6e5c3c, 1), strap = mat(0x2e2218, 0.9), metal = mat(0x55585e, 0.5, 0.7);
-            part(g, boxG(0.2, 0.15, 0.11), bag);
-            part(g, boxG(0.18, 0.045, 0.12), mat(0x7d6a46, 1), 0, 0.085, 0);
-            for (const x of [-0.055, 0.055]) { part(g, boxG(0.028, 0.2, 0.125), strap, x, 0.012, 0); part(g, boxG(0.036, 0.03, 0.012), metal, x, 0.03, 0.066); }
+            part(g, boxG(0.2, 0.16, 0.055), bag);
+            part(g, boxG(0.18, 0.045, 0.064), mat(0x7d6a46, 1), 0, 0.085, 0);
+            for (const x of [-0.055, 0.055]) { part(g, boxG(0.028, 0.2, 0.069), strap, x, 0.012, 0); part(g, boxG(0.036, 0.03, 0.01), metal, x, 0.03, 0.038); }
             part(g, cylG(0.007, 0.007, 0.09, 6), mat(0xc9b98a, 1), 0.02, 0.145, 0, 0, 0, -0.35);
             return g;
         }
@@ -1633,6 +1704,8 @@ const channel = (() => {
                 ({ parts, fire: furnaceFire } = buildFurnace(group));
             } else if (cData.kind === 'crate' && cData.tier) {
                 parts = buildTierCrate(group, cData.tier);
+            } else if (cData.kind === 'sack') {
+                parts = buildSack(group);
             } else if (cData.kind === 'crate') {
                 const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.85, flatShading: true });
                 const trimMat = new THREE.MeshStandardMaterial({ color: 0x4a3219, roughness: 0.9, flatShading: true });
@@ -1648,6 +1721,7 @@ const channel = (() => {
                 group.add(mainBag, topFlap); parts = [mainBag, topFlap];
                 decorateBackpack(group);
             }
+            if (cData.kind !== 'furnace') bakeDecor(group);
             group.position.set(cData.x, cData.y ?? getStationFloor(cData.x, cData.z, getTerrainHeight(cData.x, cData.z)), cData.z);
             group.rotation.y = cData.rotY || 0;
             if (!cData.id.startsWith('box_inv_')) {
@@ -1955,6 +2029,7 @@ const channel = (() => {
         const toolIronHatchet = inHand(buildIronHatchet(), -0.22), toolIronPickaxe = inHand(buildIronPickaxe(), -0.22);
         const toolSyringe = inHand(buildSyringe(), -0.9);
         const toolBandage = inHand(buildBandage(), 0), toolSatchel = inHand(buildSatchel(), 0.15);
+        toolSatchel.scale.setScalar(1.35);
 
         const toolPlan = new THREE.Group();
         const planSheet = buildPlan(); planSheet.rotation.set(0.75, -0.2, 0.1); toolPlan.add(planSheet);
@@ -2095,7 +2170,8 @@ const channel = (() => {
             'Мачете': stickGrip(-0.3, -0.17, 0.07),
             'Шприц': stickGrip(-0.9, -0.045),
             'Бинт': { r: [[0.045, -0.02, 0], [0, 0.3, -1], 0.03] },
-            'Сачель': { r: [[0.095, -0.05, 0.02], [0, 1, -0.2], 0.03] },
+            // сачель держат двумя руками за бока
+            'Сачель': { r: [[0.165, -0.025, 0.01], [0, 0.35, -0.94], 0.035], l: [[-0.165, -0.025, 0.01], [0, 0.35, -0.94], 0.035] },
             'Лук': { l: [[0, -0.012, -0.11], [0, 1, 0], 0.022], r: [[0.004, 0.012, 0.055], [0, 1, 0], 0.012] },
             'План постройки': { r: [[0.135, -0.03, 0.03], [0, 0.65, -0.76], 0.012], l: [[-0.135, -0.03, 0.03], [0, 0.65, -0.76], 0.012] },
             'Печка': { r: [[0.1, -0.07, 0.03], [0, 0.3, -1], 0.03], l: [[-0.1, -0.07, 0.03], [0, 0.3, -1], 0.03] }
@@ -2147,7 +2223,7 @@ const channel = (() => {
             arm.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
         }
         function updateArms() {
-            const name = getActiveHeldItemName(), spec = GUNS[name];
+            const name = viewItemName(), spec = GUNS[name];
             const grips = spec ? GUN_GRIPS[name] : HAND_GRIPS[name] || (['Деревянная дверь', 'Большой сундук', 'Кодовый замок'].includes(name) ? HAND_GRIPS['План постройки'] : {});   // пустые руки не показываются
             const torso = slotsData.wear[1]?.name || '';
             // кожа берётся из внешности этого спавна, рукава — из надетой куртки
@@ -2164,7 +2240,7 @@ const channel = (() => {
                 const arm = arms[k], grip = grips[k];
                 if (!arm || !grip) continue;
                 arm.root.visible = !isDead;
-                let [point, axis, radius] = grip, dir = name === 'Булыжник' ? ROCK_ARM_DIR[k] : ARM_DIR[k];
+                let [point, axis, radius] = grip, dir = name === 'Булыжник' || name === 'Сачель' ? ROCK_ARM_DIR[k] : ARM_DIR[k];
                 if (spec) {
                     const turn = 0.06 * (1 - aimBlend), cs = Math.cos(turn), sn = Math.sin(turn);
                     let [px, py, pz] = point;
@@ -2182,7 +2258,7 @@ const channel = (() => {
         //</arms>
 
         function updateHeldToolModel() {
-            const name = getActiveHeldItemName();
+            const name = viewItemName();
             toolRock.visible = name === 'Булыжник';
             toolTorch.visible = name === 'Факел';
             toolHatchet.visible = name === 'Топор';
@@ -2277,6 +2353,58 @@ const channel = (() => {
                 const m = new THREE.Mesh(merged, material); m.raycast = noRay; out.add(m);
             }
             return out;
+        }
+
+        // склеивает декоративные детали объекта с одним материалом. Детали, по которым бьют лучи, не трогает
+        function bakeDecor(root) {
+            const byMat = new Map();
+            const walk = (node, parentMatrix) => {
+                for (const child of node.children) {
+                    child.updateMatrix();
+                    const matrix = new THREE.Matrix4().multiplyMatrices(parentMatrix, child.matrix);
+                    if (child.isMesh && !child.isInstancedMesh && child.raycast === noRay && child.visible && !child.children.length && !Array.isArray(child.material)) {
+                        if (!byMat.has(child.material)) byMat.set(child.material, []);
+                        byMat.get(child.material).push({ mesh: child, matrix });
+                    } else walk(child, matrix);
+                }
+            };
+            walk(root, new THREE.Matrix4());
+            for (const [material, list] of byMat) {
+                if (list.length < 2) continue;
+                const geos = list.map(({ mesh, matrix }) => { const g = mesh.geometry.clone(); g.applyMatrix4(matrix); return g; });
+                const merged = new THREE.Mesh(mergeGeos(geos), material);
+                geos.forEach(g => g.dispose());
+                list.forEach(({ mesh }) => mesh.parent.remove(mesh));
+                merged.raycast = noRay; merged.matrixAutoUpdate = false; root.add(merged);
+            }
+        }
+        // дальше этого расстояния мелочь всё равно не разглядеть — не рисуем
+        const VIEW_RANGE = { hemp: 90, barrel: 130, stone: 230, sulfur: 230, iron: 230, tree: 300, container: 140 };
+        let cullTimer = 0;
+        function updateCulling(dt) {
+            if ((cullTimer -= dt) > 0) return;
+            cullTimer = 0.4;
+            const near = (x, z, range) => (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2 < range * range;
+            for (const o of worldObjects.values()) o.visible = near(o.position.x, o.position.z, VIEW_RANGE[o.userData.type] || 230);
+            for (const c of worldContainers.values()) c.mesh.visible = near(c.mesh.position.x, c.mesh.position.z, VIEW_RANGE.container);
+        }
+        // для лучей ближнего действия проверяем только то, что рядом, а не весь остров
+        const nearTargets = range => raycastTargets.filter(t => {
+            const g = t.userData.parentGroup;
+            return !g || Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) < range + 4;
+        });
+        // если кадров мало, снижаем разрешение картинки; когда снова хватает — возвращаем
+        let perfFrames = 0, perfSince = performance.now(), renderScale = 1;
+        function updatePerformance() {
+            perfFrames++;
+            const now = performance.now(), span = now - perfSince;
+            if (span < 2000) return;
+            const fps = Math.round(perfFrames * 1000 / span);
+            perfFrames = 0; perfSince = now;
+            if (span > 4000 || document.hidden || !isGameStarted) return;   // вкладка была свёрнута
+            const next = fps < 40 ? Math.max(0.55, renderScale - 0.15) : fps > 56 ? Math.min(1, renderScale + 0.05) : renderScale;
+            if (next !== renderScale) { renderScale = next; renderer.setPixelRatio(renderScale); renderer.setSize(innerWidth, innerHeight); }
+            $('fps-box').textContent = `FPS ${fps}` + (renderScale < 0.99 ? ` · разрешение ${Math.round(renderScale * 100)}%` : '');
         }
 
         const lootHuts = [];
@@ -3087,23 +3215,30 @@ const channel = (() => {
             const hempLeaf = new THREE.MeshStandardMaterial({ color: 0x5f9a32, roughness: 1, flatShading: true });
             const hempTop = new THREE.MeshStandardMaterial({ color: 0xa9c24e, roughness: 1, flatShading: true });
             const hempHitMat = new THREE.MeshBasicMaterial({ visible: false });
+            const hempModel = new THREE.Group();
+            {
+                for (let st = 0; st < 5; st++) {
+                    const a = st * 1.26 + hash(1, st, 3), off = st ? 0.22 : 0, h = (st ? 0.75 : 1.15) + hash(1, st, 4) * 0.25;
+                    const x = Math.cos(a) * off, z = Math.sin(a) * off;
+                    part(hempModel, cylG(0.012, 0.022, h, 5), hempStem, x, h / 2, z);
+                    for (let tier = 0; tier < 3; tier++) for (let f = 0; f < 5; f++) {   // узкие листья веером
+                        const dir = f * 1.257 + tier * 0.6 + a, len = 0.3 - tier * 0.06, y = h * (0.4 + tier * 0.22);
+                        const leaf = part(hempModel, new THREE.ConeGeometry(0.035, len, 4), hempLeaf, x + Math.cos(dir) * len * 0.42, y + 0.04, z - Math.sin(dir) * len * 0.42, 0, dir, -1.3);
+                        leaf.scale.set(1, 1, 0.25);
+                    }
+                    part(hempModel, new THREE.ConeGeometry(0.05, 0.2, 6), hempTop, x, h + 0.07, z);
+                }
+                bakeDecor(hempModel);
+            }
             for (let n = 0, made = 0; made < 70 && n < 2000; n++) {
                 const salt = currentServerId === '2x' ? 13 : 8;
                 const rx = (hash(n, salt, 131) - 0.5) * mapSize * 0.8, rz = (hash(n, salt, 232) - 0.5) * mapSize * 0.8, ry = getTerrainHeight(rx, rz);
                 if (ry < 2.2 || ry > 18 || getRoadDistance(rx, rz) < 6 || nppOutside(rx, rz) < 7 || [...worldObjects.values()].some(o => Math.hypot(o.position.x - rx, o.position.z - rz) < 2.5)) continue;
                 const objId = 'hemp_' + made++, g = new THREE.Group(), look = new THREE.Group();
                 g.position.set(rx, ry, rz);
-                for (let st = 0; st < 5; st++) {
-                    const a = st * 1.26 + hash(n, st, 3), off = st ? 0.22 : 0, h = (st ? 0.75 : 1.15) + hash(n, st, 4) * 0.25;
-                    const x = Math.cos(a) * off, z = Math.sin(a) * off;
-                    part(look, cylG(0.012, 0.022, h, 5), hempStem, x, h / 2, z);
-                    for (let tier = 0; tier < 3; tier++) for (let f = 0; f < 5; f++) {   // узкие листья веером
-                        const dir = f * 1.257 + tier * 0.6 + a, len = 0.3 - tier * 0.06, y = h * (0.4 + tier * 0.22);
-                        const leaf = part(look, new THREE.ConeGeometry(0.035, len, 4), hempLeaf, x + Math.cos(dir) * len * 0.42, y + 0.04, z - Math.sin(dir) * len * 0.42, 0, dir, -1.3);
-                        leaf.scale.set(1, 1, 0.25);
-                    }
-                    part(look, new THREE.ConeGeometry(0.05, 0.2, 6), hempTop, x, h + 0.07, z);
-                }
+                const bush = new THREE.Group(); bush.rotation.y = hash(n, 3, 9) * 6.28; bush.scale.setScalar(0.85 + hash(n, 4, 9) * 0.3);
+                for (const m of hempModel.children) { const copy = new THREE.Mesh(m.geometry, m.material); copy.raycast = noRay; bush.add(copy); }
+                look.add(bush);
                 const hit = part(g, cylG(0.42, 0.42, 1.3, 8), hempHitMat, 0, 0.65, 0);
                 g.add(look); g.userData = { id: objId, type: 'hemp', hp: 1, look };
                 hit.userData.parentGroup = g; raycastTargets.push(hit);
@@ -3198,6 +3333,7 @@ const channel = (() => {
                 cyl.userData.parentGroup = g; raycastTargets.push(cyl);
                 scene.add(g); worldObjects.set(objId, g);
             });
+            for (const o of worldObjects.values()) if (o.userData.type !== 'hemp') bakeDecor(o.userData.look);
             buildScenery();
         }
 
@@ -3221,7 +3357,7 @@ const channel = (() => {
         function updateWorldAnimations(dt, time) {
             for (const o of worldObjects.values()) {
                 const u = o.userData;
-                if (u.crown) { u.crown.rotation.z = Math.sin(time * 0.9 + u.phase) * 0.008; u.crown.rotation.x = Math.cos(time * 0.7 + u.phase) * 0.006; }
+                if (u.crown && o.visible) { u.crown.rotation.z = Math.sin(time * 0.9 + u.phase) * 0.008; u.crown.rotation.x = Math.cos(time * 0.7 + u.phase) * 0.006; }
             }
             for (const [g, prev] of hitShakes) {
                 const t = prev + dt, u = g.userData, look = u.look, k = Math.exp(-t * 9) * Math.sin(t * 38);
@@ -3290,12 +3426,35 @@ const channel = (() => {
             if (g.userData.hp <= 0) {
                 playSound('barrel_break');
                 if (window.RustVFX) RustVFX.spawnBarrelBreak(g.position);
-                addItemToInventory('Металл', 10 * gatherRate);
-                addItemToInventory('Стрела', 3);
+                dropBarrelSack(g);
                 removeWorldObj(g.userData.id);
                 channel.postMessage({ type: 'destroy_obj', server: currentServerId, id: myId, objId: g.userData.id });
             }
         }
+        const SACK_LIFETIME = 5 * 60 * 1000;
+        function dropBarrelSack(g) {
+            const items = new Array(24).fill(null);
+            items[0] = { name: 'Металл', count: 10 * gatherRate }; items[1] = { name: 'Стрела', count: 3 };
+            const a = Math.random() * Math.PI * 2;
+            const sack = { id: `sack_${g.userData.id}_${Date.now()}`, kind: 'sack', title: 'Мешок из бочки', x: g.position.x, z: g.position.z, y: g.position.y, rotY: a, items, expires: Date.now() + SACK_LIFETIME };
+            spawnWorldContainer(sack);
+            channel.postMessage({ type: 'spawn_container', server: currentServerId, id: myId, container: sack });
+        }
+        // нетронутые мешки пропадают через 5 минут, чтобы не копились в сохранении
+        function expireSacks(now = Date.now()) {
+            for (const c of [...worldContainers.values()]) if (c.expires && now > c.expires) removeWorldContainer(c.id);
+        }
+        function buildSack(group) {
+            const cloth = mat(0x8c8660, 1), dark = mat(0x6e5c3c, 1);
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 8), cloth); body.scale.set(1.1, 0.8, 1); body.position.y = 0.2;
+            const neck = new THREE.Mesh(cylG(0.06, 0.12, 0.14, 8), cloth); neck.position.y = 0.45;
+            group.add(body, neck);
+            part(group, torG(0.073, 0.016, 12), dark, 0, 0.465, 0, Math.PI / 2);
+            part(group, cylG(0.095, 0.06, 0.07, 8), cloth, 0, 0.545, 0);
+            part(group, boxG(0.16, 0.13, 0.02), dark, 0.03, 0.19, 0.268, -0.05, 0, 0.12);
+            return [body, neck];
+        }
+
         function showBarrelHp(g, ms) {
             const bar = getBarrelBar(g);
             drawBarrelBar(bar, g.userData.hp);
@@ -3306,7 +3465,7 @@ const channel = (() => {
             let aimed = null;
             if (isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen) {
                 raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-                const hit = raycaster.intersectObjects(raycastTargets)[0];
+                const hit = raycaster.intersectObjects(nearTargets(6))[0];
                 const g = hit && hit.distance <= 6 ? hit.object.userData.parentGroup : null;
                 if (g && g.userData.type === 'barrel') aimed = g;
             }
@@ -3333,7 +3492,6 @@ const channel = (() => {
         // урон по постройке за один взрыв: деревянная дверь или стена (250) — 2 сачели, каменная (500) — 4
         const SATCHEL = { fuse: 6, build: 130, splash: 40, buildRadius: 2.2, hurtRadius: 4.5, hurt: 90 };
         const satchels = new Map(), explosions = [];
-        let lastThrowTime = -1e9;
         function addSatchel(id, pos, vel, own) {
             const mesh = buildSatchel(); mesh.scale.setScalar(1.6);
             mesh.traverse(c => c.raycast = () => {});
@@ -3341,19 +3499,65 @@ const channel = (() => {
             mesh.position.set(...pos); scene.add(mesh);
             satchels.set(id, { id, mesh, spark, vel: new THREE.Vector3(...vel), own, stuck: false, buildId: null, t: 0, beep: 0, server: currentServerId });
         }
+        // бросок двумя руками: замах → толчок вперёд → пустые руки уходят вниз → достают новую
+        // [секунда, сдвиг вверх, сдвиг вперёд/назад, наклон]
+        const SATCHEL_KEYS = [[0, 0, 0, 0], [0.18, -0.03, 0.09, 0.2], [0.3, 0.09, -0.2, -0.28], [0.44, 0.07, -0.24, -0.32],
+            [0.74, -0.58, 0.04, -0.45], [0.82, -0.58, 0.04, -0.45], [1.18, 0, 0, 0]];
+        const SATCHEL_RELEASE = 0.3, SATCHEL_FETCH = 0.78;
+        let satchelAnim = null;   // { t, slot, released, fetched, hasNext }
+        // что показывать в руках: пока идёт анимация, руки остаются, даже если сачели в слоте уже нет
+        const viewItemName = () => satchelAnim && satchelAnim.slot === activeSlot ? 'Сачель' : getActiveHeldItemName();
+        function satchelPose(t) {
+            let i = 1;
+            while (i < SATCHEL_KEYS.length - 1 && t > SATCHEL_KEYS[i][0]) i++;
+            const a = SATCHEL_KEYS[i - 1], b = SATCHEL_KEYS[i];
+            const u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), e = u * u * (3 - 2 * u);
+            return [1, 2, 3].map(n => a[n] + (b[n] - a[n]) * e);
+        }
         function throwSatchel() {
-            const it = slotsData.hotbar[activeSlot], now = performance.now();
-            if (!it || it.name !== 'Сачель' || now - lastThrowTime < 1200) return;
-            lastThrowTime = now;
-            if (--it.count <= 0) slotsData.hotbar[activeSlot] = null;
-            renderAllInventories(); stopForShot(); swingAnim = 1;
+            if (satchelAnim || getActiveHeldItemName() !== 'Сачель') return;
+            satchelAnim = { t: 0, slot: activeSlot, released: false, fetched: false, hasNext: false };
+            stopForShot();
             channel.postMessage({ type: 'swing', server: currentServerId, id: myId });
+        }
+        // сама сачель улетает (и тратится) в момент толчка
+        function releaseSatchel() {
+            const it = slotsData.hotbar[activeSlot];
+            if (--it.count <= 0) slotsData.hotbar[activeSlot] = null;
+            renderAllInventories();
             const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-            const from = camera.position.clone().addScaledVector(dir, 0.4); from.y -= 0.15;
+            const from = camera.position.clone().addScaledVector(dir, 0.6); from.y -= 0.15;
             const vel = dir.multiplyScalar(11); vel.y += 2.2;
             const id = `satchel_${myId}_${Date.now()}`;
             addSatchel(id, from.toArray(), vel.toArray(), true);
             channel.postMessage({ type: 'satchel_throw', server: currentServerId, id: myId, satchelId: id, from: from.toArray(), vel: vel.toArray() });
+        }
+        // есть ли следующая: в этом же слоте, а если стопка кончилась — в поясе или инвентаре
+        function takeNextSatchel() {
+            if (slotsData.hotbar[activeSlot]) return slotsData.hotbar[activeSlot].name === 'Сачель';
+            for (const list of [slotsData.hotbar, slotsData.main]) {
+                const i = list.findIndex(x => x && x.name === 'Сачель');
+                if (i < 0) continue;
+                slotsData.hotbar[activeSlot] = list[i]; list[i] = null;
+                return true;
+            }
+            return false;
+        }
+        function stopSatchelAnim() { satchelAnim = null; updateHeldToolModel(); renderAllInventories(); }
+        function updateSatchelAnim(dt) {
+            const a = satchelAnim;
+            if (!a) return;
+            // сменил слот, умер, а до броска ещё открыл меню — анимация отменяется
+            const busy = isInvOpen || isMapOpen || isModOpen || isChatOpen;
+            if (a.slot !== activeSlot || isDead || (!a.released && (busy || getActiveHeldItemName() !== 'Сачель'))) { stopSatchelAnim(); return; }
+            a.t += dt;
+            if (!a.released && a.t >= SATCHEL_RELEASE) { a.released = true; releaseSatchel(); }
+            if (!a.fetched && a.t >= SATCHEL_FETCH) {
+                a.fetched = true; a.hasNext = takeNextSatchel();
+                if (!a.hasNext) { stopSatchelAnim(); return; }   // доставать нечего — руки остаются внизу
+                renderAllInventories();
+            }
+            if (a.t >= SATCHEL_KEYS[SATCHEL_KEYS.length - 1][0]) stopSatchelAnim();
         }
         function removeSatchel(id) {
             const s = satchels.get(id);
@@ -3403,8 +3607,7 @@ const channel = (() => {
                 const a = i * 2.4, up = Math.random();
                 return { m, smoke, vel: new THREE.Vector3(Math.cos(a), up, Math.sin(a)).multiplyScalar(smoke ? 2 : 6 + Math.random() * 4) };
             });
-            const light = new THREE.PointLight(0xff8a30, 6, 18); group.add(light);
-            explosions.push({ group, bits, light, t: 0 });
+            explosions.push({ group, bits, t: 0 });
             const far = camera.position.distanceTo(point);
             playSound('boom', Math.max(0.08, 1 - far / 90));
             if (window.RustVFX && far < 25) RustVFX.addShake(0.5 * (1 - far / 25));
@@ -3460,7 +3663,6 @@ const channel = (() => {
                     b.m.scale.setScalar(b.smoke ? 1 + e.t * 3 : Math.max(0.05, 1 - e.t * 1.6));
                     b.m.material.opacity = Math.max(0, 1 - e.t / (b.smoke ? 1.6 : 0.7));
                 }
-                e.light.intensity = Math.max(0, 6 * (1 - e.t * 4));
                 if (e.t > 1.6) { scene.remove(e.group); e.bits.forEach(b => { b.m.geometry.dispose(); b.m.material.dispose(); }); explosions.splice(i, 1); }
             }
         }
@@ -3596,6 +3798,7 @@ const channel = (() => {
             const tpIronHatchet = forward(buildIronHatchet(), 0.09, -0.16), tpIronPickaxe = forward(buildIronPickaxe(), 0.09, -0.16);
             const tpPickaxe = forward(buildPickaxe(), 0.09, -0.16), tpMachete = forward(buildMachete(), 0.09, -0.16), tpSyringe = forward(buildSyringe(), 0.02, -0.08);
             const tpBandage = forward(buildBandage(), 0, -0.06), tpSatchel = forward(buildSatchel(), 0.02, -0.12);
+            tpSatchel.position.x = -0.13;
             const tpBowData = createBowMeshPair();
             const tpBow = tpBowData.group;
             const nock0 = new THREE.Vector3(0, 0.01, 0.04);
@@ -3793,7 +3996,7 @@ const channel = (() => {
             else if (item === 'Лук') { rx = 1.35; re = 0.12; rz = 0; lx = 1.2; lz = 0.55; le = 0.75; rp.upper.rotation.y = -0.12; }
             else if (item && item !== 'Кулаки') { rx = 0.4 + sn * 0.12 * w; re = 0.55; }
 
-            const twoHands = item === 'Булыжник';
+            const twoHands = item === 'Булыжник' || item === 'Сачель';
             if (twoHands) { rx = lx = 0.65 + sn * 0.05 * w; re = le = 0.75; rz = -0.34; lz = 0.34; }
 
             if (rp.swingAnim > 0) {
@@ -4019,7 +4222,7 @@ const channel = (() => {
         function drawCompass(heading, list) {
             const ctx = compassCanvas.getContext('2d'), w = 1040, h = 84, span = 120, k = w / span;
             ctx.clearRect(0, 0, w, h);
-            ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 5;
+            ctx.textAlign = 'center';
             const fade = x => Math.max(0, Math.min(1, (w / 2 - Math.abs(x - w / 2)) / 160));
             for (let a = Math.ceil((heading - span / 2) / 5) * 5; a <= heading + span / 2; a += 5) {
                 const x = w / 2 + (a - heading) * k, deg = ((a % 360) + 360) % 360;
@@ -4040,16 +4243,17 @@ const channel = (() => {
             }
             ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(w / 2 - 9, 0); ctx.lineTo(w / 2 + 9, 0); ctx.lineTo(w / 2, 12); ctx.fill();
             ctx.font = 'bold 22px Segoe UI, sans-serif'; ctx.fillText(Math.round(heading) % 360 + '°', w / 2, 80);
-            ctx.shadowBlur = 0;
         }
+        let lastCompassKey = '';
         function updateNavigation() {
             syncMarkersOwner();
             const show = isGameStarted && !isDead && !isInvOpen && !isMapOpen;
             compassCanvas.style.display = markerLayer.style.display = show ? 'block' : 'none';
             if (teamMembers.size > 1 && performance.now() - markerShareAt > 3000) shareMarkers();
             if (!show) return;
-            const list = allMarkers();
-            drawCompass(playerHeading(), list);
+            const list = allMarkers(), heading = playerHeading();
+            const compassKey = [Math.round(heading * 3), ...list.map(m => m.color + Math.round(headingOf(m.x - camera.position.x, m.z - camera.position.z)))].join();
+            if (compassKey !== lastCompassKey) { lastCompassKey = compassKey; drawCompass(heading, list); }
             while (markerEls.length < list.length) { const el = document.createElement('div'); el.className = 'world-marker'; el.innerHTML = '<span></span><i></i>'; markerLayer.appendChild(el); markerEls.push(el); }
             markerEls.forEach((el, i) => {
                 const m = list[i];
@@ -4243,7 +4447,12 @@ const channel = (() => {
         window.addEventListener('pageshow', e => { if (e.persisted && isGameStarted) saveReady = true; });
         window.addEventListener('beforeunload', saveGame);
         document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
-        setInterval(() => { if (saveReady) tickLootRespawn(); saveGame(); }, 1000);
+        let saveTick = 0;
+        setInterval(() => {
+            if (saveReady) { tickLootRespawn(); expireSacks(); }
+            if (++saveTick % 5 === 0) saveGame();
+            else if (saveReady && !savingOff && isGameStarted) store.set(lockKey(currentServerId, myName), { id: myId, t: Date.now() });
+        }, 1000);
         $('reset-save-btn').onclick = () => {
             if (!confirm('Удалить все сохранения: постройки, вещи и персонажей? Другие вкладки с игрой лучше сначала закрыть.')) return;
             savingOff = true;
@@ -4385,6 +4594,7 @@ const channel = (() => {
 
         renderer.domElement.onclick = () => { if (isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && !document.pointerLockElement && (!window.RustBuilding || !RustBuilding.isWheelOpen())) document.body.requestPointerLock(); };
         document.onmousemove = e => {
+            if (isTouch && !e.virtual) return;   // браузер телефона сам шлёт «мышь» после касания
             if (!document.pointerLockElement || isDead || isInvOpen || isMapOpen || isChatOpen) return;
             const sens = 0.002 * (1 - aimBlend * 0.4);
             yaw -= e.movementX * sens; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch - e.movementY * sens));
@@ -4444,7 +4654,8 @@ const channel = (() => {
             const eq = equipAnim * equipAnim;
 
             // булыжник двумя руками держится по центру
-            let px = toolRock.visible ? 0 : 0.36, py = toolRock.visible ? -0.31 : -0.32, pz = toolRock.visible ? -0.62 : -0.52, rx = 0, ry = 0, rz = 0;
+            const holdsSatchel = viewItemName() === 'Сачель', centered = toolRock.visible || holdsSatchel;
+            let px = centered ? 0 : 0.36, py = centered ? -0.31 : -0.32, pz = centered ? -0.62 : -0.52, rx = 0, ry = 0, rz = 0;
 
             if (toolBow.visible) {
                 const c = isDrawingBow ? bowCharge : 0, full = Math.max(0, (c - 0.85) / 0.15), kick = Math.sin(bowKick * Math.PI) * bowKick;
@@ -4488,13 +4699,19 @@ const channel = (() => {
                 px -= raise * 0.17 + jerk * 0.015; py += raise * 0.03 - jerk * 0.025;
                 rz += raise * 0.18 + jerk * 0.08; rx -= raise * 0.1;
             }
+            if (holdsSatchel) {
+                const a = satchelAnim;
+                // после толчка руки пустые, пока не достали новую
+                toolSatchel.visible = !a || !a.released || (a.fetched && a.hasNext);
+                if (a) { const [up, away, tilt] = satchelPose(a.t); py += up; pz += away; rx += tilt; }
+            }
             px += sprintBlend * 0.05; py -= sprintBlend * 0.07 + eq * 0.34;
             rx += -sprintBlend * 0.3 - eq * 0.9; ry += sprintBlend * 0.45; rz += sprintBlend * 0.18;
 
             // при прицеливании ствол ровный и почти не качается
             for (const m of Object.values(gunModels)) m.group.rotation.y = 0.06 * (1 - aimBlend);
             if (toolGun.visible) { const steady = 1 - aimBlend; vm.position.multiplyScalar(steady); vm.rotation.set(vm.rotation.x * steady, vm.rotation.y * steady, vm.rotation.z * steady); }
-            const snap = swingAnim > 0 ? 1 : Math.min(1, dt * 14);
+            const snap = swingAnim > 0 || satchelAnim ? 1 : Math.min(1, dt * 14);
             heldToolGroup.position.x += (px - heldToolGroup.position.x) * snap;
             heldToolGroup.position.y += (py - heldToolGroup.position.y) * snap;
             heldToolGroup.position.z += (pz - heldToolGroup.position.z) * snap;
@@ -4681,6 +4898,7 @@ const channel = (() => {
         };
 
         document.onmousedown = e => {
+            if (isTouch && !e.virtual) return;   // браузер телефона сам шлёт «мышь» после касания
             if (!document.pointerLockElement || isDead || isInvOpen || isMapOpen || isChatOpen) return;
             if (e.button === 1) { e.preventDefault(); markLookPoint(); return; }
             const wName = getActiveHeldItemName();
@@ -4737,7 +4955,7 @@ const channel = (() => {
                 return;
             }
 
-            const hits = raycaster.intersectObjects(raycastTargets);
+            const hits = raycaster.intersectObjects(nearTargets(5.5));
             if (hits.length && hits[0].distance <= 5.5) {
                 const g = hits[0].object.userData.parentGroup;
                 if (g && g.userData.hp > 0) {
@@ -4767,6 +4985,7 @@ const channel = (() => {
         document.addEventListener('contextmenu', e => { if (isGameStarted) e.preventDefault(); });
         document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { aimHeld = false; triggerHeld = false; } });
         document.onmouseup = e => {
+            if (isTouch && !e.virtual) return;   // браузер телефона сам шлёт «мышь» после касания
             if (e.button === 2) aimHeld = false;
             if (e.button === 0) triggerHeld = false;
             if (window.RustBuilding && RustBuilding.isWheelOpen()) {
@@ -4792,7 +5011,201 @@ const channel = (() => {
             updateOnlineCounts();
         }, 50);
 
+        // ═════════ УПРАВЛЕНИЕ ДЛЯ ТЕЛЕФОНОВ ═════════
+        // кнопки на экране вызывают те же обработчики, что клавиатура и мышь
+        function setupTouch() {
+            document.body.classList.add('touch');
+            // на телефоне нет захвата курсора — имитируем его, чтобы игра работала как обычно
+            let locked = null;
+            Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked });
+            document.body.requestPointerLock = () => { locked = document.body; };
+            document.exitPointerLock = () => { locked = null; aimHeld = false; triggerHeld = false; };
+
+            const noop = () => {};
+            const mouse = (type, button) => document['onmouse' + type]({ button, virtual: true, preventDefault: noop });
+            const keyDown = code => window.onkeydown({ code, preventDefault: noop });
+            const keyUp = code => window.onkeyup({ code });
+            const playing = () => isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen && mainMenu.style.display === 'none';
+            const wheelOpen = () => Boolean(window.RustBuilding && RustBuilding.isWheelOpen());
+            function look(dx, dy) {
+                if (!playing() || wheelOpen()) return;
+                const sens = 0.0052 * (1 - aimBlend * 0.5);
+                yaw -= dx * sens; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch - dy * sens));
+                camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+            }
+
+            // джойстик: палец в левой нижней части экрана; обзор — в любом другом свободном месте
+            const stick = $('t-stick'), knob = $('t-knob');
+            let move = null, view = null;
+            function setStick(dx, dy) {
+                const len = Math.hypot(dx, dy), k = len > 46 ? 46 / len : 1;
+                knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+                keys['KeyW'] = dy < -16; keys['KeyS'] = dy > 16; keys['KeyA'] = dx < -18; keys['KeyD'] = dx > 18;
+                keys['ShiftLeft'] = dy < -62;   // увёл палец далеко вверх — бег
+                stick.classList.toggle('sprint', keys['ShiftLeft']);
+            }
+            function endStick() { move = null; setStick(0, 0); stick.style.left = stick.style.top = ''; }
+            const surface = renderer.domElement;
+            surface.addEventListener('touchstart', e => {
+                e.preventDefault();
+                for (const t of e.changedTouches) {
+                    if (!move && playing() && t.clientX < innerWidth * 0.4 && t.clientY > innerHeight * 0.35) {
+                        move = { id: t.identifier, x: t.clientX, y: t.clientY };
+                        stick.style.left = t.clientX + 'px'; stick.style.top = t.clientY + 'px';
+                    } else if (!view) view = { id: t.identifier, x: t.clientX, y: t.clientY };
+                }
+            }, { passive: false });
+            surface.addEventListener('touchmove', e => {
+                e.preventDefault();
+                for (const t of e.changedTouches) {
+                    if (move && t.identifier === move.id) setStick(t.clientX - move.x, t.clientY - move.y);
+                    else if (view && t.identifier === view.id) { look(t.clientX - view.x, t.clientY - view.y); view.x = t.clientX; view.y = t.clientY; }
+                }
+            }, { passive: false });
+            const surfaceEnd = e => {
+                for (const t of e.changedTouches) {
+                    if (move && t.identifier === move.id) endStick();
+                    if (view && t.identifier === view.id) view = null;
+                }
+            };
+            surface.addEventListener('touchend', surfaceEnd); surface.addEventListener('touchcancel', surfaceEnd);
+
+            // кнопка: нажал / отпустил; если вести пальцем по кнопке, камера тоже поворачивается
+            function hold(el, press, release = noop) {
+                let finger = null;
+                el.addEventListener('touchstart', e => {
+                    e.preventDefault();
+                    if (finger) return;
+                    const t = e.changedTouches[0]; finger = { id: t.identifier, x: t.clientX, y: t.clientY };
+                    el.classList.add('down'); press();
+                }, { passive: false });
+                el.addEventListener('touchmove', e => {
+                    e.preventDefault();
+                    for (const t of e.changedTouches) if (finger && t.identifier === finger.id) { look(t.clientX - finger.x, t.clientY - finger.y); finger.x = t.clientX; finger.y = t.clientY; }
+                }, { passive: false });
+                const end = e => {
+                    e.preventDefault();
+                    for (const t of e.changedTouches) if (finger && t.identifier === finger.id) { finger = null; el.classList.remove('down'); release(); }
+                };
+                el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', end, { passive: false });
+            }
+            hold($('t-attack'), () => { if (playing() && !wheelOpen()) mouse('down', 0); }, () => mouse('up', 0));
+
+            // вторая кнопка = ПКМ: прицел вкл/выкл, круг постройки, потушить факел
+            hold($('t-alt'), () => {
+                const name = getActiveHeldItemName();
+                if (!playing() || name === 'План постройки' || name === 'Киянка') return;
+                if (GUNS[name]) aimHeld = !aimHeld; else mouse('down', 2);
+            }, () => {
+                const name = getActiveHeldItemName();
+                // круг открываем, когда палец уже отпущен: дальше пальцем выбирают сектор
+                if (playing() && (name === 'План постройки' || name === 'Киянка')) mouse('down', 2);
+            });
+            hold($('t-jump'), () => keyDown('Space'), () => keyUp('Space'));
+            hold($('t-reload'), () => { keyDown('KeyR'); keyUp('KeyR'); });
+            hold($('t-mark'), () => { if (playing()) markLookPoint(); });
+            hold($('t-use'), noop, () => { keyDown('KeyE'); keyUp('KeyE'); });
+            for (const el of document.querySelectorAll('#t-top .t-btn')) hold(el, noop, () => {
+                const code = el.dataset.key;
+                if (!isGameStarted || isDead || wheelOpen()) return;
+                endStick();
+                if (code === 'Enter' && isChatOpen) { chatInput.onkeydown({ key: 'Enter' }); chatInput.blur(); isChatOpen = false; chatInput.style.display = 'none'; document.body.requestPointerLock(); return; }
+                if (isModOpen && code !== 'KeyM') setModMenu(false, false);
+                keyDown(code); keyUp(code);
+                if (!isInvOpen && !isMapOpen && !isChatOpen && !isModOpen) document.body.requestPointerLock();
+            });
+
+            // круг выбора: веди пальцем по секторам и отпусти; отпустил в центре — отмена
+            const onWheel = e => wheelOpen() && e.target.closest?.('#rust-wheel-overlay');
+            const pickSector = e => { const t = e.changedTouches[0]; $('rust-wheel-overlay').onmousemove({ clientX: t.clientX, clientY: t.clientY }); };
+            for (const type of ['touchstart', 'touchmove']) document.addEventListener(type, e => { if (onWheel(e)) { e.preventDefault(); pickSector(e); } }, { passive: false });
+            document.addEventListener('touchend', e => { if (onWheel(e)) { e.preventDefault(); pickSector(e); RustBuilding.closeWheelAndApply(); } }, { passive: false });
+
+            // быстрые слоты внизу
+            hudHotbarTouch();
+            function hudHotbarTouch() {
+                $('hud-hotbar').addEventListener('touchend', e => {
+                    e.preventDefault();
+                    const slot = e.target.closest('.hud-slot');
+                    if (!slot || !playing()) return;
+                    activeSlot = [...$('hud-hotbar').children].indexOf(slot); aimHeld = false; renderAllInventories();
+                }, { passive: false });
+            }
+
+            // инвентарь: тап по вещи — выбрать, тап по другому слоту — переложить; в ящике тап сразу забирает
+            const ZONES = { 'grid-main': 'main', 'grid-wear': 'wear', 'grid-hotbar': 'hotbar', 'grid-loot': 'loot' };
+            let picked = null, tapStart = null;
+            const slotElement = p => $('grid-' + p.zone).children[p.index];
+            function unpick() {
+                document.querySelectorAll('.rust-slot.picked').forEach(el => el.classList.remove('picked'));
+                picked = null; $('touch-item-bar').style.display = 'none';
+            }
+            function pick(zone, index) {
+                const item = getZoneArray(zone)?.[index];
+                unpick();
+                if (!item) return;
+                picked = { zone, index, item };
+                slotElement(picked).classList.add('picked');
+                $('touch-item-name').textContent = item.name;
+                $('touch-item-bar').style.display = 'flex';
+            }
+            invScreen.addEventListener('touchstart', e => { const t = e.changedTouches[0]; tapStart = { x: t.clientX, y: t.clientY }; }, { passive: true });
+            invScreen.addEventListener('touchend', e => {
+                const slot = e.target.closest('.rust-slot');
+                if (!slot) return;
+                e.preventDefault();
+                const t = e.changedTouches[0];
+                if (!tapStart || Math.hypot(t.clientX - tapStart.x, t.clientY - tapStart.y) > 14) return;
+                const zone = ZONES[slot.parentElement.id], index = [...slot.parentElement.children].indexOf(slot);
+                if (!zone) return;
+                if (picked) {
+                    // повторный тап по той же вещи из ящика — забрать
+                    const same = picked.zone === zone && picked.index === index;
+                    if (!same && getZoneArray(picked.zone)?.[picked.index] === picked.item) moveSlot(picked.zone, picked.index, zone, index);
+                    unpick();
+                } else if (zone === 'loot') queueFastLoot(index);
+                else pick(zone, index);
+            }, { passive: false });
+            for (const button of document.querySelectorAll('#touch-item-bar button')) button.addEventListener('click', () => {
+                if (picked && getZoneArray(picked.zone)?.[picked.index] === picked.item) {
+                    if (button.dataset.act === 'equip') quickEquip(picked.zone, picked.index);
+                    if (button.dataset.act === 'drop') dropSlot(picked.zone, picked.index);
+                }
+                unpick();
+            });
+
+            // подписи и масштаб под маленький экран
+            document.querySelector('#tab-inv-view .rust-inv-title span:last-child').textContent = 'Тап по вещи — выбрать, тап по другому слоту — переложить';
+            const lootHint = document.querySelector('#loot-container-panel strong')?.parentElement;
+            if (lootHint) lootHint.textContent = 'Тап по вещи — забрать';
+            document.querySelector('.map-help').textContent = 'Коснись карты — метка, коснись метки — убрать (до 5). В игре кнопка 📍 ставит метку туда, куда смотришь.';
+            const rootStyle = document.documentElement.style;
+            function fit() {
+                rootStyle.setProperty('--inv-zoom', Math.min(1, (innerWidth - 16) / 1130, (innerHeight - 70) / 560).toFixed(3));
+                rootStyle.setProperty('--map-zoom', Math.min(1, (innerHeight - 60) / 640).toFixed(3));
+                rootStyle.setProperty('--wheel-zoom', Math.min(1, innerHeight / 440).toFixed(3));
+            }
+            window.addEventListener('resize', fit); fit();
+            for (const id of ['join-vanilla-btn', 'join-2x-btn']) $(id).addEventListener('click', () => {
+                try { document.documentElement.requestFullscreen?.()?.then(() => screen.orientation?.lock?.('landscape').catch(noop)).catch(noop); } catch (e) {}
+            });
+            // свернули игру — отпускаем джойстик и кнопки
+            document.addEventListener('visibilitychange', () => { if (document.hidden) { endStick(); view = null; aimHeld = false; triggerHeld = false; } });
+
+            return function updateTouch() {
+                const active = isGameStarted && mainMenu.style.display === 'none' && !isDead;
+                $('touch-ui').style.display = active ? 'block' : 'none';
+                document.body.classList.toggle('overlay-open', isInvOpen || isMapOpen || isModOpen || isChatOpen || wheelOpen());
+                if (!isInvOpen && picked) unpick();
+                if (!playing() && move) endStick();
+                if (active && !isInvOpen && !isMapOpen && !isChatOpen && !isModOpen && !wheelOpen() && !document.pointerLockElement) document.body.requestPointerLock();
+                $('t-use').style.display = active && lookedAtTarget ? 'flex' : 'none';
+            };
+        }
+        const updateTouch = isTouch ? setupTouch() : null;
+
         const clock = new THREE.Clock();
+        let lastLookCheck = 0, lastMapDraw = 0;
         function animate() {
             requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.1);
@@ -4808,8 +5221,13 @@ const channel = (() => {
 
             updateFastLoot(dt);
             updateSatchels(dt);
+            updateSatchelAnim(dt);
+            updateCulling(dt);
+            const lookNow = performance.now() - lastLookCheck >= 80;
+            if (lookNow) lastLookCheck = performance.now();
 
             if (isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isChatOpen) {
+              if (lookNow) {
                 raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
                 let found = null;
 
@@ -4830,7 +5248,7 @@ const channel = (() => {
                 }
 
                 if (!found) {
-                    const hit = raycaster.intersectObjects(raycastTargets)[0], g = hit && hit.distance <= 3.5 ? hit.object.userData.parentGroup : null;
+                    const hit = raycaster.intersectObjects(nearTargets(3.5))[0], g = hit && hit.distance <= 3.5 ? hit.object.userData.parentGroup : null;
                     if (g && g.userData.type === 'hemp') found = { kind: 'hemp', id: g.userData.id, label: 'Собрать коноплю (ткань)' };
                 }
 
@@ -4856,6 +5274,7 @@ const channel = (() => {
                 lookedAtTarget = found;
                 interactPrompt.style.display = found ? 'flex' : 'none';
                 if (found) promptText.textContent = found.label;
+              }
             } else {
                 lookedAtTarget = null; interactPrompt.style.display = 'none';
             }
@@ -4906,7 +5325,7 @@ const channel = (() => {
             const time = performance.now() / 1000;
             for (const rp of remotePlayers.values()) animateRemotePlayer(rp, dt, time);
             updateWorldAnimations(dt, time);
-            updateBarrelBars();
+            if (lookNow) updateBarrelBars();
             updateNppFx(time);
 
         let isMoving = false;
@@ -4950,11 +5369,13 @@ const channel = (() => {
             updateViewmodel(dt, time, isMoving);
             updateArms();
             updateNavigation();
+            if (updateTouch) updateTouch();
             updateCrosshair(dt, isMoving);
             updateWater(dt);
 
-            if (isMapOpen) renderMapCanvas();
+            if (isMapOpen && performance.now() - lastMapDraw > 100) { lastMapDraw = performance.now(); renderMapCanvas(); }
             renderer.render(scene, camera);
+            updatePerformance();
             updateCharPreview(time);
         }
 
