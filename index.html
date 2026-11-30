@@ -5268,7 +5268,7 @@ const channel = (() => {
         const DEV_KEY = 'rustweb_dev';
         const DEV_DEFAULT = { speed: 1, jump: 1, noJumpCd: false, god: false, fireRate: 1, allAuto: false, infAmmo: false, instantReload: false, noRecoil: false, noSpread: false,
             esp: false, espTargets: 'both', espBox: true, espName: true, espDist: true, espHp: true, espLines: false, espRange: 300,
-            aim: false, aimTargets: 'bots', aimWhen: 'fire', aimFov: 10, aimSmooth: 0, aimBone: 'head', aimVisible: true, aimRange: 150, aimCircle: true, aimSkipTeam: true };
+            aim: false, aimSilent: false, aimTargets: 'bots', aimWhen: 'fire', aimFov: 10, aimSmooth: 0, aimBone: 'head', aimVisible: true, aimRange: 150, aimCircle: true, aimSkipTeam: true };
         const dev = { ...DEV_DEFAULT };
         try { Object.assign(dev, JSON.parse(localStorage.getItem(DEV_KEY)) || {}); } catch (e) {}
         const saveDev = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } catch (e) {} };
@@ -5282,7 +5282,7 @@ const channel = (() => {
             return '<h4>Движение</h4>' + range('speed', 'Скорость', 1, 5, 0.25, '×') + range('jump', 'Высота прыжка', 1, 8, 0.5, '×') + check('noJumpCd', 'Прыжок без задержки') + check('god', 'Бессмертие') +
                 '<h4>Оружие</h4>' + range('fireRate', 'Скорострельность', 1, 6, 0.25, '×') + check('allAuto', 'Всё оружие автоматическое') + check('infAmmo', 'Бесконечные патроны') + check('instantReload', 'Мгновенная перезарядка') + check('noRecoil', 'Без отдачи') + check('noSpread', 'Без разброса') +
                 '<h4>ESP разработчика</h4>' + check('esp', 'Включить ESP') + select('espTargets', 'Кого показывать', targets) + check('espBox', 'Рамки') + check('espName', 'Имена') + check('espDist', 'Расстояние') + check('espHp', 'Здоровье (только боты)') + check('espLines', 'Линии к целям') + range('espRange', 'Дальность ESP', 25, 600, 25, ' м') +
-                '<h4>Дев-аим</h4>' + check('aim', 'Включить аим') + select('aimTargets', 'Цели', targets) + select('aimWhen', 'Когда наводить', [['fire', 'При стрельбе'], ['ads', 'В прицеле (ПКМ)'], ['always', 'Всегда']]) +
+                '<h4>Дев-аим</h4>' + check('aim', 'Включить аим') + check('aimSilent', 'Сайлент аим (камера не двигается)') + select('aimTargets', 'Цели', targets) + select('aimWhen', 'Когда наводить', [['fire', 'При стрельбе'], ['ads', 'В прицеле (ПКМ)'], ['always', 'Всегда']]) +
                 range('aimFov', 'FOV аима (радиус)', 1, 60, 1, '°') + check('aimCircle', 'Показывать круг FOV') + range('aimSmooth', 'Плавность (0 — мгновенно)', 0, 10, 1, '') + select('aimBone', 'Куда целиться', [['head', 'Голова'], ['body', 'Тело']]) +
                 range('aimRange', 'Дальность аима', 10, 240, 10, ' м') + check('aimVisible', 'Только видимые цели') + check('aimSkipTeam', 'Не целиться в тиммейтов') +
                 '<button class="set-btn" id="dev-reset">Выключить всё и сбросить</button>';
@@ -5332,8 +5332,13 @@ const channel = (() => {
             }
             return list.sort((a, b) => a.angle - b.angle).find(t => !dev.aimVisible || devSees(t.point)) || null;
         }
+        // сайлент: прицел остаётся на месте, а в цель направляется сам выстрел
+        function devSilentTarget() {
+            if (!dv('aim') || !dv('aimSilent') || dev.aimWhen === 'ads' && !isAiming() && !isDrawingBow) return null;
+            return devAimTarget();
+        }
         function devAim(dt) {
-            if (!dv('aim') || isDead || !isGameStarted || isInvOpen || isMapOpen || isChatOpen || isModOpen || isSettingsOpen) return;
+            if (!dv('aim') || dv('aimSilent') || isDead || !isGameStarted || isInvOpen || isMapOpen || isChatOpen || isModOpen || isSettingsOpen) return;
             const name = getActiveHeldItemName();
             if (!GUNS[name] && name !== 'Лук') return;
             const active = dev.aimWhen === 'always' || (dev.aimWhen === 'ads' ? isAiming() || isDrawingBow : triggerHeld || isDrawingBow);
@@ -5697,13 +5702,15 @@ const channel = (() => {
             const targets = [...raycastTargets, ...containerRaycastTargets, ...(window.RustBuilding ? RustBuilding.getRaycastTargets() : [])];
             for (const rp of remotePlayers.values()) if (!rp.isDead) targets.push(...rp.hitboxes);
             const muzzle = new THREE.Vector3(0.14 * (1 - aimBlend), -0.1 + aimBlend * 0.07, -0.6).applyQuaternion(camera.quaternion).add(camera.position);
+            const silent = devSilentTarget();   // одна цель на весь выстрел, включая всю дробь
             // дробь складывается: одно сообщение об уроне на каждую цель
             const playerHits = new Map(), barrelHits = new Map();
             // без разброса пули летят в точку; дроби дробовика разброс оставлен, только меньше
-            const spread = spec.spread * (1 - aimBlend * (spec.pellets > 1 ? 0.35 : 0.75)) * (dv('noSpread') ? (spec.pellets > 1 ? 0.25 : 0) : 1);
+            const spread = spec.spread * (1 - aimBlend * (spec.pellets > 1 ? 0.35 : 0.75)) * (dv('noSpread') || silent ? (spec.pellets > 1 ? 0.25 : 0) : 1);
             for (let n = 0; n < spec.pellets; n++) {
                 raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
                 const dir = raycaster.ray.direction;
+                if (silent) dir.copy(silent.point).sub(raycaster.ray.origin).normalize();
                 dir.x += (Math.random() - 0.5) * spread; dir.y += (Math.random() - 0.5) * spread; dir.z += (Math.random() - 0.5) * spread; dir.normalize();
                 const origin = raycaster.ray.origin.clone();
                 let limit = spec.range;
@@ -5807,6 +5814,12 @@ const channel = (() => {
             const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
             mesh.position.copy(camera.position).addScaledVector(dir, 0.8).add(new THREE.Vector3(0, -0.08, 0));
             mesh.quaternion.copy(camera.quaternion); scene.add(mesh);
+            const silent = devSilentTarget();
+            if (silent) {   // с поправкой на падение стрелы: целимся выше на то, насколько она просядет за время полёта
+                const aimAt = silent.point.clone(), time = aimAt.distanceTo(mesh.position) / (26 + charge * 52);
+                aimAt.y += 0.5 * 16 * time * time;
+                dir.copy(aimAt).sub(mesh.position).normalize(); mesh.lookAt(aimAt);
+            }
             activeArrows.push({ mesh, vel: dir.multiplyScalar(26 + charge * 52), damage: Math.round(12 + charge * 28), life: 5 });
             if (getTotalResource('Стрела') > 0) bowReloadTimer = BOW_RELOAD_DURATION;
             updateBowAnimationVisuals();
