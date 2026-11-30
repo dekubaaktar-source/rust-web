@@ -283,6 +283,11 @@
         body.layout-edit #t-top { display: none !important; }
         body.touch.layout-edit :is(#t-stick, #t-attack, #t-alt, #t-jump, #t-reload, #t-mark, #t-use, #t-run, #t-fire2) { display: flex !important; pointer-events: auto; touch-action: none; outline: 1px dashed #ffd21f; }
         body.layout-edit #layout-bar { display: flex; }
+        #esp { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; display: none; }
+        .mod-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+        .mod-tab { flex: 1; padding: 8px; background: #222; border: 1px solid #444; color: #aaa; cursor: pointer; font-weight: bold; }
+        .mod-tab.active { background: #ce422b; border-color: #ce422b; color: #fff; }
+        body.touch #dev-body { touch-action: pan-y; }
     </style>
 </head>
 <body>
@@ -462,11 +467,16 @@
     <div id="mod-menu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:55;align-items:center;justify-content:center;">
         <div style="width:660px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;background:rgba(26,26,26,0.97);border:1px solid #ce422b;border-radius:3px;padding:16px;color:#ccc;">
             <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-weight:bold;"><span style="color:#ce422b;">МОД-МЕНЮ</span><button class="x-btn" data-close="mod">✕</button></div>
+            <div class="mod-tabs"><button class="mod-tab active" data-modtab="items">📦 Предметы</button><button class="mod-tab" data-modtab="dev">🧪 DevTools</button></div>
+            <div id="mod-items-tab" style="display:flex;flex-direction:column;min-height:0;">
             <div style="font-size:12px;color:#999;margin-bottom:10px;">ЛКМ — взять предмет (ресурсы по 100) · Shift+ЛКМ — ресурсы по 1000 <label style="margin-left:10px;color:#fff;"><input type="checkbox" id="mod-many"> давать по 1000</label></div>
             <div id="mod-grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;overflow-y:auto;"></div>
+            </div>
+            <div id="dev-body" style="display:none;overflow-y:auto;min-height:0;"></div>
         </div>
     </div>
 
+    <canvas id="esp"></canvas>
     <div id="drag-ghost"><div class="item-icon" id="ghost-icon"></div><div style="font-size:10px;" id="ghost-count"></div></div>
 
     <div id="death-screen">
@@ -1069,9 +1079,21 @@ const channel = (() => {
     return api;
 })();
         const SETTINGS_KEY = 'rustweb_controls';
-        const DEFAULT_SETTINGS = { touchMode: 'auto', mouseSens: 1, touchSens: 1, aimSens: 1, invertY: false, btnScale: 1, btnAlpha: 1, joyScale: 1, joyFixed: false, autoSprint: true, aimHold: false, leftFire: false, lefty: false, vibrate: true, layout: {} };
+        const DEFAULT_SETTINGS = { touchMode: 'auto', mouseSens: 1, touchSens: 1, aimSens: 1, invertY: false, btnScale: 1, btnAlpha: 1, joyScale: 1, joyFixed: false, autoSprint: true, aimHold: false, leftFire: false, lefty: false, vibrate: true, gfxPreset: '', gfxRes: 1, gfxAA: true, gfxShadows: 'high', gfxView: 1, gfxBright: 1, gfxAuto: true, gfxSky: true, gfxFps: true, layout: {} };
         const settings = { ...DEFAULT_SETTINGS, layout: {} };
         try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) {}
+        const GFX_PRESETS = {
+            low: { gfxRes: 0.7, gfxAA: false, gfxShadows: 'off', gfxView: 0.75, gfxSky: false },
+            medium: { gfxRes: 0.85, gfxAA: false, gfxShadows: 'low', gfxView: 1, gfxSky: true },
+            high: { gfxRes: 1, gfxAA: true, gfxShadows: 'high', gfxView: 1.15, gfxSky: true },
+            ultra: { gfxRes: 1.5, gfxAA: true, gfxShadows: 'ultra', gfxView: 1.5, gfxSky: true }
+        };
+        // при первом запуске: на компьютере высокие, на телефоне низкие
+        if (!settings.gfxPreset) {
+            const phone = Boolean(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+            settings.gfxPreset = phone ? 'low' : 'high'; Object.assign(settings, GFX_PRESETS[settings.gfxPreset]);
+        }
+        const startAA = Boolean(settings.gfxAA);   // сглаживание меняется только после перезагрузки
         const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} };
         let isModOpen = false, isSettingsOpen = false, touchApi = null;
         const pinOpen = () => Boolean(window.RustBuilding && RustBuilding.isPinOpen && RustBuilding.isPinOpen());
@@ -1082,7 +1104,7 @@ const channel = (() => {
         scene.background = new THREE.Color(0xa9c8dc);
         scene.fog = new THREE.FogExp2(0xa9c8dc, 0.0018);
         const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1500);
-        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+        const renderer = new THREE.WebGLRenderer({ antialias: startAA, powerPreference: 'high-performance' });
         renderer.setSize(innerWidth, innerHeight);
         renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
         document.body.appendChild(renderer.domElement);
@@ -1201,8 +1223,82 @@ const channel = (() => {
             }
         }
 
-        scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x7a6c52, 2.1));
+        const hemiLight = new THREE.HemisphereLight(0xe4f0ff, 0x7a6c52, 2.1); scene.add(hemiLight);
         const dirLight = new THREE.DirectionalLight(0xfff0d4, 2.7); dirLight.position.set(220, 320, 160); scene.add(dirLight);
+        if (dirLight.target) scene.add(dirLight.target);
+
+        // ═════════ ГРАФИКА ═════════
+        const SHADOWS = { off: null, low: { size: 1024, area: 32 }, high: { size: 2048, area: 45 }, ultra: { size: 4096, area: 60 } };
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // небо: градиент от горизонта к зениту, солнце и лёгкие облака
+        const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({
+            side: THREE.BackSide, depthWrite: false, fog: false,
+            uniforms: { sunDir: { value: new THREE.Vector3(220, 320, 160).normalize() } },
+            vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `uniform vec3 sunDir; varying vec3 vDir;
+                float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+                void main() {
+                    vec3 d = normalize(vDir);
+                    float up = clamp(d.y, 0.0, 1.0);
+                    // у горизонта цвет совпадает с туманом (заданы линейные значения)
+                    vec3 color = mix(vec3(0.397, 0.578, 0.723), vec3(0.09, 0.25, 0.55), pow(up, 0.55));
+                    vec2 p = d.xz / (d.y + 0.18) * 1.6;
+                    float cloud = noise(p) * 0.55 + noise(p * 2.3) * 0.3 + noise(p * 5.1) * 0.15;
+                    color = mix(color, vec3(0.88, 0.9, 0.93), smoothstep(0.52, 0.8, cloud) * smoothstep(0.02, 0.22, d.y) * 0.85);
+                    float sun = max(dot(d, sunDir), 0.0);
+                    color += vec3(1.0, 0.85, 0.55) * (pow(sun, 900.0) * 3.0 + pow(sun, 12.0) * 0.18);
+                    gl_FragColor = vec4(color, 1.0);
+                    #include <colorspace_fragment>
+                }`
+        }));
+        sky.raycast = () => {}; sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+        let shadowSetup = null, shadowSweep = 0;
+        function pixelRatioNow(auto) { return Math.min(3, Math.min(window.devicePixelRatio || 1, 2) * settings.gfxRes * auto); }
+        function applyResolution(auto = 1) { renderer.setPixelRatio(pixelRatioNow(auto)); renderer.setSize(innerWidth, innerHeight); }
+        function applyGraphics() {
+            applyResolution();
+            renderer.toneMappingExposure = 1.35 * settings.gfxBright;
+            shadowSetup = SHADOWS[settings.gfxShadows] || null;
+            dirLight.castShadow = Boolean(shadowSetup);
+            // с тенями солнце ярче, а общий свет слабее — иначе теней почти не видно
+            hemiLight.intensity = shadowSetup ? 1.65 : 2.1; dirLight.intensity = shadowSetup ? 3.2 : 2.7;
+            if (shadowSetup) {
+                const sh = dirLight.shadow, cam = sh.camera, a = shadowSetup.area;
+                if (sh.mapSize.width !== shadowSetup.size) { sh.mapSize.set(shadowSetup.size, shadowSetup.size); if (sh.map) { sh.map.dispose(); sh.map = null; } }
+                cam.left = cam.bottom = -a; cam.right = cam.top = a; cam.near = 1; cam.far = 400; cam.updateProjectionMatrix();
+                sh.bias = -0.0004; sh.normalBias = 0.05;
+                shadowSweep = 0;
+            }
+            const fps = document.getElementById('fps-box'); if (fps) fps.style.display = settings.gfxFps ? '' : 'none';
+        }
+        // новые объекты появляются по ходу игры, поэтому раз в секунду отмечаем, кто бросает и принимает тень
+        function markShadows(node) {
+            if (node === camera || node === sky) return;   // руки и предмет в руках теней не бросают
+            if (node.isMesh && !node.userData.shadowMarked) {
+                node.userData.shadowMarked = true;
+                const m = node.material;
+                if (m && !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshLambertMaterial) && !m.transparent) {
+                    node.receiveShadow = true;
+                    node.castShadow = !node.userData.noCast;
+                }
+            }
+            for (const child of node.children) markShadows(child);
+        }
+        const sunOffset = new THREE.Vector3(220, 320, 160).normalize().multiplyScalar(180);
+        function updateGraphics(dt) {
+            sky.visible = Boolean(settings.gfxSky) && !(underwaterBlend > 0);
+            sky.position.copy(camera.position);
+            if (!shadowSetup) return;
+            if ((shadowSweep -= dt) <= 0) { shadowSweep = 1; markShadows(scene); }
+            // тени считаются вокруг игрока; шаг в целые пиксели карты, чтобы края не дрожали
+            const step = shadowSetup.area * 2 / shadowSetup.size * 8;
+            const x = Math.round(camera.position.x / step) * step, y = Math.round(camera.position.y / step) * step, z = Math.round(camera.position.z / step) * step;
+            dirLight.target.position.set(x, y, z);
+            dirLight.position.set(x + sunOffset.x, y + sunOffset.y, z + sunOffset.z);
+        }
+        applyGraphics();
 
         let seed = 42;
         const seededRandom = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
@@ -1348,7 +1444,7 @@ const channel = (() => {
                 paintTexture(kind, cv.getContext('2d'), 256);
                 const t = new THREE.CanvasTexture(cv);
                 t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
-                t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+                t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
                 texCache.set(key, t);
             }
             return texCache.get(key);
@@ -1420,7 +1516,7 @@ const channel = (() => {
                 colors.push(c.r, c.g, c.b);
             }
             geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geo.computeVertexNormals();
-            scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: getTexture('ground', 220), color: new THREE.Color(1.18, 1.18, 1.18), roughness: 0.97 })));
+            const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: getTexture('ground', 220), color: new THREE.Color(1.18, 1.18, 1.18), roughness: 0.97 })); ground.userData.noCast = true; scene.add(ground);
             const water = new THREE.Mesh(new THREE.PlaneGeometry(mapSize * 2, mapSize * 2), new THREE.MeshStandardMaterial({ color: 0x2a6874, transparent: true, opacity: 0.8, roughness: 0.18, side: THREE.DoubleSide }));
             water.rotation.x = -Math.PI / 2; scene.add(water);
         })();
@@ -2728,8 +2824,8 @@ const channel = (() => {
             if ((cullTimer -= dt) > 0) return;
             cullTimer = 0.4;
             const near = (x, z, range) => (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2 < range * range;
-            for (const o of worldObjects.values()) o.visible = near(o.position.x, o.position.z, VIEW_RANGE[o.userData.type] || 230);
-            for (const c of worldContainers.values()) c.mesh.visible = near(c.mesh.position.x, c.mesh.position.z, VIEW_RANGE.container);
+            for (const o of worldObjects.values()) o.visible = near(o.position.x, o.position.z, (VIEW_RANGE[o.userData.type] || 230) * settings.gfxView);
+            for (const c of worldContainers.values()) c.mesh.visible = near(c.mesh.position.x, c.mesh.position.z, VIEW_RANGE.container * settings.gfxView);
         }
         // для лучей ближнего действия проверяем только то, что рядом, а не весь остров
         const nearTargets = range => raycastTargets.filter(t => {
@@ -2745,8 +2841,9 @@ const channel = (() => {
             const fps = Math.round(perfFrames * 1000 / span);
             perfFrames = 0; perfSince = now;
             if (span > 4000 || document.hidden || !isGameStarted) return;   // вкладка была свёрнута
+            if (!settings.gfxAuto) { if (renderScale !== 1) { renderScale = 1; applyResolution(); } $('fps-box').textContent = `FPS ${fps}`; return; }
             const next = fps < 40 ? Math.max(0.55, renderScale - 0.15) : fps > 56 ? Math.min(1, renderScale + 0.05) : renderScale;
-            if (next !== renderScale) { renderScale = next; renderer.setPixelRatio(renderScale); renderer.setSize(innerWidth, innerHeight); }
+            if (next !== renderScale) { renderScale = next; applyResolution(renderScale); }
             $('fps-box').textContent = `FPS ${fps}` + (renderScale < 0.99 ? ` · разрешение ${Math.round(renderScale * 100)}%` : '');
         }
 
@@ -3097,7 +3194,7 @@ const channel = (() => {
                 radDamageAcc += Math.min(RAD_DAMAGE_MAX, RAD_DAMAGE_START + radOverTime * 1.5) * dt;
                 const whole = Math.floor(radDamageAcc);
                 if (whole > 0) {
-                    radDamageAcc -= whole; myHp = Math.max(0, myHp - whole); updateUI();
+                    radDamageAcc -= whole; if (!dv('god')) myHp = Math.max(0, myHp - whole); updateUI();
                     if (myHp <= 0) { die('АЭС', 'Радиация'); return resetRadiation(); }
                 }
             }
@@ -3526,7 +3623,7 @@ const channel = (() => {
             renderer.domElement.style.filter = k ? `blur(${(k * (4.5 + wobble)).toFixed(2)}px) saturate(${(1 - k * 0.2).toFixed(2)})` : '';
             renderer.domElement.style.transform = k ? `scale(${(1 + k * (0.035 + wobble * 0.006)).toFixed(4)})` : '';
             underwaterOverlay.style.opacity = k.toFixed(2);
-            scene.fog.density = AIR_FOG + (SEA_FOG - AIR_FOG) * k;
+            scene.fog.density = AIR_FOG / settings.gfxView + (SEA_FOG - AIR_FOG / settings.gfxView) * k;
             scene.fog.color.copy(AIR_COLOR).lerp(SEA_COLOR, k);
             scene.background.copy(AIR_COLOR).lerp(SEA_COLOR, k);
         }
@@ -4547,7 +4644,7 @@ const channel = (() => {
         // выстрел бота: трассер видят все, урон получает только цель
         function receiveBotShot(msg) {
             showShot(msg.from, msg.to, false, false);
-            if (msg.targetId !== myId || !msg.damage || isDead || !isGameStarted || mainMenu.style.display !== 'none') return;
+            if (msg.targetId !== myId || !msg.damage || dv('god') || isDead || !isGameStarted || mainMenu.style.display !== 'none') return;
             myHp -= Math.max(1, Math.round(msg.damage * (1 - getArmorPercent() / 100))); updateUI();
             if (window.RustVFX) RustVFX.triggerDamageFlash(damageFlash);
             if (myHp <= 0) die('Охранник АЭС', 'SMG');
@@ -4717,7 +4814,7 @@ const channel = (() => {
         rp.lastSeen = performance.now();
             } else if (srv === currentServerId) {
                 if (msg.type === 'swing' && remotePlayers.has(msg.id)) remotePlayers.get(msg.id).swingAnim = 1;
-                else if (msg.type === 'hit_player' && msg.targetId === myId && !isDead && isGameStarted) {
+                else if (msg.type === 'hit_player' && msg.targetId === myId && !isDead && isGameStarted && !dv('god')) {
                     myHp -= Math.max(1, Math.round(msg.damage * (1 - getArmorPercent() / 100))); updateUI();
                     if (window.RustVFX) RustVFX.triggerDamageFlash(damageFlash);
                     if (myHp <= 0) die(msg.attackerName, msg.weapon);
@@ -5167,6 +5264,129 @@ const channel = (() => {
             if (button) button.style.display = isOwner ? '' : 'none';
         }
         applyOwner();
+        // ═════════ DEVTOOLS: работают только в режиме создателя ═════════
+        const DEV_KEY = 'rustweb_dev';
+        const DEV_DEFAULT = { speed: 1, jump: 1, noJumpCd: false, god: false, fireRate: 1, allAuto: false, infAmmo: false, instantReload: false, noRecoil: false, noSpread: false,
+            esp: false, espTargets: 'both', espBox: true, espName: true, espDist: true, espHp: true, espLines: false, espRange: 300,
+            aim: false, aimTargets: 'bots', aimWhen: 'fire', aimFov: 10, aimSmooth: 0, aimBone: 'head', aimVisible: true, aimRange: 150, aimCircle: true, aimSkipTeam: true };
+        const dev = { ...DEV_DEFAULT };
+        try { Object.assign(dev, JSON.parse(localStorage.getItem(DEV_KEY)) || {}); } catch (e) {}
+        const saveDev = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify(dev)); } catch (e) {} };
+        // без режима создателя всегда возвращаются обычные значения
+        const dv = key => isOwner ? dev[key] : DEV_DEFAULT[key];
+        function devRows() {
+            const range = (key, label, min, max, step, unit) => `<label class="set-row"><span>${label}</span><span><input type="range" data-dev="${key}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${dev[key]}"><b>${dev[key]}${unit}</b></span></label>`;
+            const check = (key, label) => `<label class="set-row"><span>${label}</span><input type="checkbox" data-dev="${key}" ${dev[key] ? 'checked' : ''}></label>`;
+            const select = (key, label, list) => `<label class="set-row"><span>${label}</span><select data-dev="${key}">${list.map(([v, t]) => `<option value="${v}" ${dev[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+            const targets = [['bots', 'Боты'], ['players', 'Игроки'], ['both', 'Боты и игроки']];
+            return '<h4>Движение</h4>' + range('speed', 'Скорость', 1, 5, 0.25, '×') + range('jump', 'Высота прыжка', 1, 8, 0.5, '×') + check('noJumpCd', 'Прыжок без задержки') + check('god', 'Бессмертие') +
+                '<h4>Оружие</h4>' + range('fireRate', 'Скорострельность', 1, 6, 0.25, '×') + check('allAuto', 'Всё оружие автоматическое') + check('infAmmo', 'Бесконечные патроны') + check('instantReload', 'Мгновенная перезарядка') + check('noRecoil', 'Без отдачи') + check('noSpread', 'Без разброса') +
+                '<h4>ESP разработчика</h4>' + check('esp', 'Включить ESP') + select('espTargets', 'Кого показывать', targets) + check('espBox', 'Рамки') + check('espName', 'Имена') + check('espDist', 'Расстояние') + check('espHp', 'Здоровье (только боты)') + check('espLines', 'Линии к целям') + range('espRange', 'Дальность ESP', 25, 600, 25, ' м') +
+                '<h4>Дев-аим</h4>' + check('aim', 'Включить аим') + select('aimTargets', 'Цели', targets) + select('aimWhen', 'Когда наводить', [['fire', 'При стрельбе'], ['ads', 'В прицеле (ПКМ)'], ['always', 'Всегда']]) +
+                range('aimFov', 'FOV аима (радиус)', 1, 60, 1, '°') + check('aimCircle', 'Показывать круг FOV') + range('aimSmooth', 'Плавность (0 — мгновенно)', 0, 10, 1, '') + select('aimBone', 'Куда целиться', [['head', 'Голова'], ['body', 'Тело']]) +
+                range('aimRange', 'Дальность аима', 10, 240, 10, ' м') + check('aimVisible', 'Только видимые цели') + check('aimSkipTeam', 'Не целиться в тиммейтов') +
+                '<button class="set-btn" id="dev-reset">Выключить всё и сбросить</button>';
+        }
+        function switchModTab(tab) {
+            for (const b of document.querySelectorAll('[data-modtab]')) b.classList.toggle('active', b.dataset.modtab === tab);
+            $('mod-items-tab').style.display = tab === 'items' ? 'flex' : 'none';
+            $('dev-body').style.display = tab === 'dev' ? 'block' : 'none';
+            if (tab === 'dev') $('dev-body').innerHTML = devRows();
+        }
+        for (const b of document.querySelectorAll('[data-modtab]')) b.onclick = () => switchModTab(b.dataset.modtab);
+        $('dev-body').addEventListener('input', e => {
+            const key = e.target.dataset.dev;
+            if (!key || !isOwner) return;
+            dev[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? Number(e.target.value) : e.target.value;
+            if (e.target.type === 'range') e.target.nextElementSibling.textContent = dev[key] + e.target.dataset.unit;
+            saveDev();
+        });
+        $('dev-body').addEventListener('click', e => {
+            if (e.target.id !== 'dev-reset') return;
+            Object.assign(dev, DEV_DEFAULT); saveDev(); $('dev-body').innerHTML = devRows();
+        });
+
+        const devMatches = (rp, id, mode) => !rp.isDead && (mode === 'both' || (mode === 'bots') === Boolean(rp.isBot));
+        function devSees(point) {
+            const origin = camera.position, dir = point.clone().sub(origin), far = dir.length();
+            dir.normalize();
+            for (let d = 2; d < far - 1; d += 1.5) if (origin.y + dir.y * d < getTerrainHeight(origin.x + dir.x * d, origin.z + dir.z * d)) return false;
+            const walls = [...raycastTargets.filter(t => t.userData.parentGroup?.userData.type !== 'hemp'), ...(window.RustBuilding ? RustBuilding.getRaycastTargets() : []), ...sceneryMeshes];
+            for (const m of sceneryMeshes) delete m.raycast;
+            const hit = new THREE.Raycaster(origin, dir, 0, far - 0.4).intersectObjects(walls, false)[0];
+            for (const m of sceneryMeshes) m.raycast = noRay;
+            return !hit;
+        }
+        // ближайшая к прицелу цель внутри круга FOV
+        function devAimTarget() {
+            const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), list = [];
+            for (const [id, rp] of remotePlayers) {
+                if (!devMatches(rp, id, dev.aimTargets) || dev.aimSkipTeam && teamMembers.has(id)) continue;
+                const part3d = rp.hitboxes[dev.aimBone === 'head' ? 0 : 1];
+                part3d.updateWorldMatrix(true, false);
+                const point = new THREE.Vector3().setFromMatrixPosition(part3d.matrixWorld);
+                const to = point.clone().sub(camera.position), distance = to.length();
+                if (distance > dev.aimRange || distance < 0.5) continue;
+                const angle = Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(look)))) * 180 / Math.PI;
+                if (angle <= dev.aimFov) list.push({ point, angle, id });
+            }
+            return list.sort((a, b) => a.angle - b.angle).find(t => !dev.aimVisible || devSees(t.point)) || null;
+        }
+        function devAim(dt) {
+            if (!dv('aim') || isDead || !isGameStarted || isInvOpen || isMapOpen || isChatOpen || isModOpen || isSettingsOpen) return;
+            const name = getActiveHeldItemName();
+            if (!GUNS[name] && name !== 'Лук') return;
+            const active = dev.aimWhen === 'always' || (dev.aimWhen === 'ads' ? isAiming() || isDrawingBow : triggerHeld || isDrawingBow);
+            if (!active) return;
+            const target = devAimTarget();
+            if (!target) return;
+            const dx = target.point.x - camera.position.x, dy = target.point.y - camera.position.y, dz = target.point.z - camera.position.z;
+            const wantYaw = Math.atan2(-dx, -dz), wantPitch = Math.atan2(dy, Math.hypot(dx, dz));
+            const turn = Math.atan2(Math.sin(wantYaw - yaw), Math.cos(wantYaw - yaw));
+            const k = dev.aimSmooth ? 1 - Math.exp(-dt * 60 / (dev.aimSmooth * 2.5)) : 1;
+            yaw += turn * k; pitch = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, pitch + (wantPitch - pitch) * k));
+            camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
+            camera.updateMatrixWorld();
+        }
+        let espShown = false;
+        function drawDevOverlay() {
+            const canvas = $('esp');
+            const playing = isGameStarted && !isDead && !isInvOpen && !isMapOpen && !isSettingsOpen && mainMenu.style.display === 'none';
+            const esp = playing && dv('esp'), circle = playing && dv('aim') && dev.aimCircle;
+            if (!esp && !circle) { if (espShown) { canvas.style.display = 'none'; espShown = false; } return; }
+            const w = innerWidth, h = innerHeight, ratio = Math.min(2, window.devicePixelRatio || 1);
+            if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+            canvas.style.display = 'block'; espShown = true;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, w, h);
+            if (circle) {
+                const radius = Math.tan(Math.min(80, dev.aimFov) * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * h / 2;
+                ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(w / 2, h / 2, radius, 0, Math.PI * 2); ctx.stroke();
+            }
+            if (!esp) return;
+            camera.updateMatrixWorld();
+            const screen = (x, y, z) => {
+                const v = new THREE.Vector3(x, y, z);
+                if (v.clone().applyMatrix4(camera.matrixWorldInverse).z > -0.2) return null;   // за спиной
+                v.project(camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h };
+            };
+            ctx.textAlign = 'center'; ctx.font = 'bold 11px Segoe UI, sans-serif';
+            for (const [id, rp] of remotePlayers) {
+                if (!devMatches(rp, id, dev.espTargets)) continue;
+                const p = rp.mesh.position, distance = camera.position.distanceTo(p);
+                if (distance > dev.espRange) continue;
+                const feet = screen(p.x, p.y, p.z), top = screen(p.x, p.y + 2, p.z);
+                if (!feet || !top) continue;
+                const color = teamMembers.has(id) ? '#4cd964' : rp.isBot ? '#35c8ff' : '#ff4a3d';
+                const height = Math.max(6, feet.y - top.y), half = height * 0.24, mid = (feet.x + top.x) / 2;
+                if (dev.espLines) { ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(w / 2, h); ctx.lineTo(feet.x, feet.y); ctx.stroke(); }
+                if (dev.espBox) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeRect(mid - half, top.y, half * 2, height); ctx.lineWidth = 1.4; ctx.strokeStyle = color; ctx.strokeRect(mid - half, top.y, half * 2, height); }
+                if (dev.espHp && rp.isBot) { const k = Math.max(0, Math.min(1, rp.hp / BOT.hp)); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(mid - half - 7, top.y, 4, height); ctx.fillStyle = k > 0.5 ? '#6ed13a' : k > 0.25 ? '#e6a020' : '#d23b2b'; ctx.fillRect(mid - half - 7, top.y + height * (1 - k), 4, height * k); }
+                const label = (text, y) => { ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(text, mid, y); ctx.fillStyle = color; ctx.fillText(text, mid, y); };
+                if (dev.espName) label(rp.name, top.y - 5);
+                if (dev.espDist) label(Math.round(distance) + ' м', feet.y + 13);
+            }
+        }
         function giveModItem(name, many) {
             if (!isOwner) return;
             const amount = isStackable(name) ? (many ? MAX_STACK : 100) : 1;
@@ -5261,7 +5481,7 @@ const channel = (() => {
             if (e.code === 'KeyP' && isGameStarted && !isDead && !isChatOpen && !isInvOpen && !isMapOpen) {
                 if (document.pointerLockElement) document.exitPointerLock(); mainMenu.style.display = 'flex'; gameUI.style.display = 'none';
             }
-            if (e.code === 'Space' && isGrounded && isGameStarted && !isDead && !isChatOpen && (document.pointerLockElement || isInvOpen || isMapOpen || isModOpen || (window.RustBuilding && RustBuilding.isWheelOpen()))) { if (performance.now() - lastJumpAt >= MOVE.jumpDelay) { lastJumpAt = performance.now(); velocityY = MOVE.jump; isGrounded = false; } }
+            if (e.code === 'Space' && isGrounded && isGameStarted && !isDead && !isChatOpen && (document.pointerLockElement || isInvOpen || isMapOpen || isModOpen || (window.RustBuilding && RustBuilding.isWheelOpen()))) { if (dv('noJumpCd') || performance.now() - lastJumpAt >= MOVE.jumpDelay) { lastJumpAt = performance.now(); velocityY = MOVE.jump * Math.sqrt(dv('jump')); isGrounded = false; } }
         };
         window.onkeyup = e => keys[e.code] = false;
         // если окно потеряло фокус, клавиши не должны «залипать»
@@ -5467,9 +5687,11 @@ const channel = (() => {
             const gun = heldGun(), now = performance.now();
             if (!gun) return;
             const spec = GUNS[gun.name];
-            if (reloadT >= 0 || equipAnim > 0.3 || now - lastShotTime < spec.delay * 1000) return;
+            if (reloadT >= 0 || equipAnim > 0.3 || now - lastShotTime < spec.delay * 1000 / dv('fireRate')) return;
+            if (dv('infAmmo')) gun.ammo = spec.mag;
             if (!gun.ammo) { triggerHeld = false; playSound('empty'); startReload(); return; }
-            stopForShot(); lastShotTime = now; gun.ammo--; gunKick = 1; drumTurn += Math.PI / 4;
+            if (dv('aim')) { const held = triggerHeld; triggerHeld = true; devAim(1 / 60); triggerHeld = held; }
+            stopForShot(); lastShotTime = now; if (!dv('infAmmo')) gun.ammo--; gunKick = 1; drumTurn += Math.PI / 4;
             muzzleFlash.visible = camera.position.y > 0; muzzleFlash.rotation.z = Math.random() * 6.28; muzzleLight.intensity = 5;
 
             const targets = [...raycastTargets, ...containerRaycastTargets, ...(window.RustBuilding ? RustBuilding.getRaycastTargets() : [])];
@@ -5477,7 +5699,8 @@ const channel = (() => {
             const muzzle = new THREE.Vector3(0.14 * (1 - aimBlend), -0.1 + aimBlend * 0.07, -0.6).applyQuaternion(camera.quaternion).add(camera.position);
             // дробь складывается: одно сообщение об уроне на каждую цель
             const playerHits = new Map(), barrelHits = new Map();
-            const spread = spec.spread * (1 - aimBlend * (spec.pellets > 1 ? 0.35 : 0.75));
+            // без разброса пули летят в точку; дроби дробовика разброс оставлен, только меньше
+            const spread = spec.spread * (1 - aimBlend * (spec.pellets > 1 ? 0.35 : 0.75)) * (dv('noSpread') ? (spec.pellets > 1 ? 0.25 : 0) : 1);
             for (let n = 0; n < spec.pellets; n++) {
                 raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
                 const dir = raycaster.ray.direction;
@@ -5509,7 +5732,7 @@ const channel = (() => {
             }
             for (const [group, b] of barrelHits) damageBarrel(group, Math.round(b.damage), b.point);
             // отдача задирает прицел
-            pitch = Math.min(Math.PI / 2.1, pitch + spec.kick * (1 - aimBlend * 0.45)); yaw += (Math.random() - 0.5) * spec.kick * 0.45 * (1 - aimBlend * 0.6);
+            if (!dv('noRecoil')) pitch = Math.min(Math.PI / 2.1, pitch + spec.kick * (1 - aimBlend * 0.45)); if (!dv('noRecoil')) yaw += (Math.random() - 0.5) * spec.kick * 0.45 * (1 - aimBlend * 0.6);
             camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
             if (window.RustVFX) RustVFX.addShake(0.02);
             updateAmmoHud();
@@ -5534,14 +5757,14 @@ const channel = (() => {
                 const gun = heldGun();
                 if (!gun || isDead) cancelReload();
                 else {
-                    const spec = GUNS[gun.name], before = reloadT / spec.reload; reloadT += dt;
+                    const spec = GUNS[gun.name], before = reloadT / spec.reload; reloadT += dv('instantReload') ? spec.reload : dt;
                     const k = reloadT / spec.reload, shells = gun.name === 'Револьвер';
                     for (const at of shells ? [0.3, 0.45, 0.6, 0.72] : [0.35, 0.65]) if (before < at && k >= at) { playSound('reload_shell'); drumTurn += Math.PI / 2; }
                     if (k >= 1) { reloadT = -1; finishReload(); }
                 }
             }
             // автоматический огонь, пока зажата кнопка
-            if (triggerHeld && document.pointerLockElement && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && heldGun() && GUNS[heldGun().name].auto) fireGun();
+            if (triggerHeld && document.pointerLockElement && !isDead && !isInvOpen && !isMapOpen && !isChatOpen && heldGun() && (GUNS[heldGun().name].auto || dv('allAuto'))) fireGun();
             aimBlend += ((isAiming() ? 1 : 0) - aimBlend) * Math.min(1, dt * 14);
             if (aimBlend < 0.01) aimBlend = 0;
             $('crosshair').style.opacity = aimBlend > 0.3 ? '0' : '';
@@ -5974,7 +6197,16 @@ const channel = (() => {
             const range = (key, label, min, max) => `<label class="set-row"><span>${label}</span><span><input type="range" data-set="${key}" min="${min}" max="${max}" step="0.05" value="${settings[key]}"><b>${Math.round(settings[key] * 100)}%</b></span></label>`;
             const check = (key, label) => `<label class="set-row"><span>${label}</span><input type="checkbox" data-set="${key}" ${settings[key] ? 'checked' : ''}></label>`;
             const mode = [['auto', 'Авто'], ['on', 'Включено'], ['off', 'Выключено']].map(([v, t]) => `<option value="${v}" ${settings.touchMode === v ? 'selected' : ''}>${t}</option>`).join('');
-            return `<h4>Обзор</h4>` + (isTouch ? range('touchSens', 'Чувствительность пальцем', 0.3, 2.5) : range('mouseSens', 'Чувствительность мыши', 0.3, 2.5)) +
+            const option = (key, list) => `<select data-set="${key}">` + list.map(([v, t]) => `<option value="${v}" ${settings[key] === v ? 'selected' : ''}>${t}</option>`).join('') + '</select>';
+            const graphics = `<h4>Графика</h4><label class="set-row"><span>Качество</span>${option('gfxPreset', [['low', 'Низкое'], ['medium', 'Среднее'], ['high', 'Высокое'], ['ultra', 'Ультра'], ['custom', 'Своё']])}</label>` +
+                range('gfxRes', 'Разрешение', 0.5, 2) + `<p id="gfx-size" style="color:#888;font-size:11px;">${gfxSizeText()}</p>` +
+                check('gfxAuto', 'Снижать разрешение, если тормозит') +
+                `<label class="set-row"><span>Тени</span>${option('gfxShadows', [['off', 'Выключены'], ['low', 'Простые'], ['high', 'Чёткие'], ['ultra', 'Очень чёткие']])}</label>` +
+                range('gfxView', 'Дальность прорисовки', 0.6, 1.8) + range('gfxBright', 'Яркость', 0.6, 1.5) +
+                check('gfxSky', 'Небо с облаками и солнцем') + check('gfxAA', 'Сглаживание краёв') +
+                `<button class="set-btn" id="gfx-reload" style="display:${Boolean(settings.gfxAA) !== startAA ? 'block' : 'none'}">↻ Перезагрузить, чтобы применить сглаживание</button>` +
+                check('gfxFps', 'Показывать FPS');
+            return graphics + `<h4>Обзор</h4>` + (isTouch ? range('touchSens', 'Чувствительность пальцем', 0.3, 2.5) : range('mouseSens', 'Чувствительность мыши', 0.3, 2.5)) +
                 range('aimSens', 'Чувствительность в прицеле', 0.3, 1.5) + check('invertY', 'Инверсия по вертикали') +
                 `<h4>Телефон</h4><label class="set-row"><span>Управление для телефона<br><small style="color:#888;">после смены игра перезагрузится</small></span><select data-set="touchMode">${mode}</select></label>` +
                 (isTouch ? range('btnScale', 'Размер кнопок', 0.6, 1.5) + range('btnAlpha', 'Видимость кнопок', 0.3, 1) + range('joyScale', 'Размер джойстика', 0.7, 1.5) +
@@ -5985,6 +6217,17 @@ const channel = (() => {
                 `<h4>Создатель</h4>` + (isOwner
                     ? `<p style="color:#7ec850;">✔ Мод-меню открыто на этом устройстве (${isTouch ? 'кнопка 🛠' : 'клавиша M'})</p><button class="set-btn" id="owner-logout">Выйти из режима создателя</button>`
                     : `<div class="set-row"><input type="password" id="owner-code" placeholder="Код создателя" autocomplete="off" autocapitalize="off" style="flex:1;background:#111;color:#fff;border:1px solid #555;padding:9px;"><button class="btn-craft-action" id="owner-login">Войти</button></div>`);
+        }
+        function gfxSizeText() { const r = pixelRatioNow(1); return `Рисуется в ${Math.round(innerWidth * r)}×${Math.round(innerHeight * r)}. Выше 100% — чётче, но тяжелее для видеокарты.`; }
+        function onGraphicsChange(key) {
+            if (key === 'gfxPreset') { Object.assign(settings, GFX_PRESETS[settings.gfxPreset]); saveSettings(); }
+            else if (!['gfxBright', 'gfxFps', 'gfxAuto'].includes(key)) { settings.gfxPreset = 'custom'; saveSettings(); }
+            renderScale = 1; applyGraphics(); cullTimer = 0;
+            // ползунок во время перетаскивания не перерисовываем, а правим только соседние поля
+            if (key === 'gfxPreset') return renderSettings();
+            const select = document.querySelector('[data-set="gfxPreset"]'); if (select) select.value = settings.gfxPreset;
+            const size = $('gfx-size'); if (size) size.textContent = gfxSizeText();
+            const reload = $('gfx-reload'); if (reload) reload.style.display = Boolean(settings.gfxAA) !== startAA ? 'block' : 'none';
         }
         let researchOpen = false;
         function renderSettings() { $('set-body').innerHTML = researchOpen ? researchRows() : settingsRows(); }
@@ -6028,6 +6271,7 @@ const channel = (() => {
             if (e.target.type === 'range') e.target.nextElementSibling.textContent = Math.round(settings[key] * 100) + '%';
             if (key === 'lefty') settings.layout = {};
             saveSettings(); touchApi?.apply();
+            if (key.startsWith('gfx')) onGraphicsChange(key);
             if (key === 'touchMode') { saveGame(); location.reload(); }
         });
         $('set-body').addEventListener('click', e => {
@@ -6038,11 +6282,13 @@ const channel = (() => {
                 else showToast('Неверный код', '#ce422b');
             }
             if (e.target.id === 'owner-logout') { setOwner(false); renderSettings(); }
+            if (e.target.id === 'gfx-reload') { saveGame(); location.reload(); }
             if (e.target.id === 'set-layout') { setSettings(false); isSettingsOpen = true; document.exitPointerLock(); document.body.classList.add('layout-edit'); touchApi.apply(); }
             if (e.target.id === 'set-reset') {
                 const mode = settings.touchMode;
-                Object.assign(settings, DEFAULT_SETTINGS, { layout: {}, touchMode: mode });
-                saveSettings(); touchApi?.apply(); renderSettings();
+                const preset = isTouch ? 'low' : 'high';
+                Object.assign(settings, DEFAULT_SETTINGS, { layout: {}, touchMode: mode, gfxPreset: preset }, GFX_PRESETS[preset]);
+                saveSettings(); touchApi?.apply(); renderScale = 1; applyGraphics(); renderSettings();
             }
         });
         $('layout-reset').onclick = () => { settings.layout = {}; saveSettings(); touchApi.apply(); };
@@ -6160,14 +6406,15 @@ const channel = (() => {
 
             animateWeakspot();
             updateTorch(dt);
+            devAim(dt);
             updateGun(dt);
             updateRadiation(dt);
             closeLootIfFar();
 
             if (toolBow.visible) {
-                if (bowReloadTimer > 0) { bowReloadTimer = Math.max(0, bowReloadTimer - dt); updateBowAnimationVisuals(); }
+                if (bowReloadTimer > 0) { bowReloadTimer = Math.max(0, bowReloadTimer - dt * dv('fireRate')); updateBowAnimationVisuals(); }
                 if (isDrawingBow) {
-                    bowCharge = Math.min(1, bowCharge + dt * 0.7);
+                    bowCharge = Math.min(1, bowCharge + dt * 0.7 * dv('fireRate'));
                     bowChargeFill.style.width = (bowCharge * 100) + '%';
                     bowChargeFill.style.background = bowCharge > 0.85 ? '#4caf50' : '#ffcc00';
                     updateBowAnimationVisuals();
@@ -6210,7 +6457,7 @@ const channel = (() => {
                 const canWalk = !isChatOpen && mainMenu.style.display !== 'flex' && Boolean(document.pointerLockElement || isInvOpen || isMapOpen || isModOpen || wheelOpen);
                 const waterSlow = camera.position.y < 0.6 ? 0.55 : camera.position.y < 1.3 ? 0.75 : 1;
                 const halted = performance.now() < haltUntil, sprintNow = canSprint() && Boolean(keys['KeyW']);   // спринт только вперёд
-                const speed = (sprintNow ? MOVE.sprint : isDrawingBow ? MOVE.bow : MOVE.walk) * waterSlow * (isAiming() ? 0.6 : 1);
+                const speed = (sprintNow ? MOVE.sprint : isDrawingBow ? MOVE.bow : MOVE.walk) * dv('speed') * waterSlow * (isAiming() ? 0.6 : 1);
                 let ahead = canWalk ? (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0) : 0, side = canWalk ? (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) : 0;
                 const length = Math.hypot(ahead, side) || 1;   // по диагонали не быстрее, чем прямо
                 ahead /= length; side /= length;
@@ -6252,12 +6499,14 @@ const channel = (() => {
             updateWater(dt);
 
             if (isMapOpen && performance.now() - lastMapDraw > 100) { lastMapDraw = performance.now(); renderMapCanvas(); }
+            updateGraphics(dt);
             renderer.render(scene, camera);
+            drawDevOverlay();
             updatePerformance();
             updateCharPreview(time);
         }
 
-        window.onresize = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); };
+        window.onresize = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyResolution(renderScale); };
         animate();
     </script>
 </body>
