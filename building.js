@@ -239,102 +239,366 @@ window.RustBuilding = (function () {
     }
 
     //<piece-textures>
-    // текстуры рисуются кодом: солома из прутьев, дощатое дерево, каменная кладка. Один повтор — 3×3 метра
+    // всё рисуется кодом. kind: twig | wood | stone | metal — рисунок плоских поверхностей;
+    // bark | rock | rust — фактура объёмных брёвен, камней и листов. Один повтор рисунка — 3×3 метра
     function paintPiece(kind, ctx, s) {
-        let n = 4321 + kind.length * 131;
+        let n = 4321 + kind.length * 131 + kind.charCodeAt(0);
         const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647;
-        const rgb = (r, g, b, k = 1, a = 1) => `rgba(${Math.min(255, r * k) | 0},${Math.min(255, g * k) | 0},${Math.min(255, b * k) | 0},${a})`;
         const line = (x1, y1, x2, y2, w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
         const speckle = (count, a) => { for (let i = 0; i < count; i++) { const v = rnd() < 0.5 ? 0 : 255; ctx.fillStyle = `rgba(${v},${v},${v},${rnd() * a})`; ctx.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2.5, 1 + rnd() * 2.5); } };
-        ctx.lineCap = 'round';
-        if (kind === 'twig') {
-            ctx.fillStyle = '#6d5428'; ctx.fillRect(0, 0, s, s);
-            for (let i = 0; i < 900; i++) {   // солома
-                const x = rnd() * s, y = rnd() * s, a = Math.PI / 2 + (rnd() - 0.5) * 0.5, l = 20 + rnd() * 60;
-                line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 1 + rnd() * 2.5, rgb(205, 170, 92, 0.65 + rnd() * 0.55, 0.85));
-            }
-            for (let x = 22; x < s; x += 78) { line(x, -5, x + (rnd() - 0.5) * 14, s + 5, 17, '#4a3418'); line(x - 4, -5, x - 4, s + 5, 4, 'rgba(190,150,90,0.55)'); }
-            for (const y of [62, 256, 450]) {   // жерди и верёвки в местах связки
-                line(-5, y + (rnd() - 0.5) * 10, s + 5, y + (rnd() - 0.5) * 10, 15, '#553c1c'); line(-5, y - 4, s + 5, y - 4, 3, 'rgba(200,160,95,0.5)');
-                for (let x = 22; x < s; x += 78) for (const d of [-1, 1]) line(x - 11, y - 11 * d, x + 11, y + 11 * d, 4, '#d8c38c');
-            }
-            speckle(2500, 0.25);
-        } else if (kind === 'wood') {
-            const w = s / 8;
-            for (let i = 0; i < 8; i++) {   // вертикальные доски разного оттенка
-                const x = i * w, tone = 0.78 + rnd() * 0.38;
-                ctx.fillStyle = rgb(132, 90, 51, tone); ctx.fillRect(x, 0, w, s);
-                ctx.save(); ctx.beginPath(); ctx.rect(x, 0, w, s); ctx.clip();
-                for (let g = 0; g < 26; g++) { const gx = x + rnd() * w, y = rnd() * s, l = 40 + rnd() * 220; ctx.strokeStyle = rnd() < 0.65 ? rgb(62, 38, 18, tone, 0.45) : rgb(190, 142, 90, tone, 0.35); ctx.lineWidth = 0.8 + rnd() * 2; ctx.beginPath(); ctx.moveTo(gx, y); ctx.bezierCurveTo(gx + (rnd() - 0.5) * 12, y + l * 0.33, gx + (rnd() - 0.5) * 12, y + l * 0.66, gx + (rnd() - 0.5) * 6, y + l); ctx.stroke(); }
-                if (rnd() < 0.7) { const kx = x + w * (0.25 + rnd() * 0.5), ky = rnd() * s; for (let r = 9; r > 1; r -= 2.5) { ctx.strokeStyle = rgb(55, 32, 14, 1, 0.75); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(kx, ky, r * 0.55, r, 0, 0, 6.3); ctx.stroke(); } }
-                ctx.restore();
-                ctx.fillStyle = 'rgba(22,12,5,0.85)'; ctx.fillRect(x, 0, 3.5, s);
-                ctx.fillStyle = 'rgba(225,180,125,0.28)'; ctx.fillRect(x + 4, 0, 2, s);
-            }
-            for (const y of [42, 470]) {   // поперечные брусья с гвоздями
-                ctx.fillStyle = '#5d3d20'; ctx.fillRect(0, y - 22, s, 44);
-                for (let g = 0; g < 14; g++) { const gy = y - 18 + rnd() * 36; line(0, gy, s, gy + (rnd() - 0.5) * 5, 1 + rnd(), 'rgba(35,20,8,0.45)'); }
-                ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, y + 22, s, 5); ctx.fillStyle = 'rgba(230,185,130,0.3)'; ctx.fillRect(0, y - 22, s, 3);
-                for (let i = 0; i < 8; i++) { const x = i * w + w / 2; ctx.fillStyle = '#23211f'; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 6.3); ctx.fill(); ctx.fillStyle = '#9a958c'; ctx.beginPath(); ctx.arc(x - 1.5, y - 1.5, 2, 0, 6.3); ctx.fill(); }
-            }
-            speckle(3500, 0.22);
-        } else if (kind === 'metal') {
-            const w = s / 3, h = s / 2;
-            for (let c = 0; c < 3; c++) for (let r = 0; r < 2; r++) {   // листы
-                const x = c * w, y = r * h, tone = 0.84 + rnd() * 0.3;
-                ctx.fillStyle = rgb(112, 112, 112, tone); ctx.fillRect(x, y, w, h);
-                for (let rib = x + 24; rib < x + w - 20; rib += 28) { line(rib, y + 14, rib, y + h - 14, 7, 'rgba(0,0,0,0.2)'); line(rib - 4, y + 14, rib - 4, y + h - 14, 3, 'rgba(255,255,255,0.17)'); }
-                ctx.fillStyle = 'rgba(20,18,16,0.85)'; ctx.fillRect(x, y, 4, h); ctx.fillRect(x, y, w, 4);
-                ctx.fillStyle = 'rgba(235,232,225,0.3)'; ctx.fillRect(x + 4, y + 4, 2, h - 4); ctx.fillRect(x + 4, y + 4, w - 4, 2);
-                for (let i = 0; i <= 4; i++) for (const [bx, by] of [[x + 14 + i * (w - 28) / 4, y + 15], [x + 14 + i * (w - 28) / 4, y + h - 13], [x + 13, y + 15 + i * (h - 28) / 4], [x + w - 11, y + 15 + i * (h - 28) / 4]]) {
-                    ctx.fillStyle = '#35322e'; ctx.beginPath(); ctx.arc(bx, by, 5, 0, 6.3); ctx.fill();
-                    ctx.fillStyle = '#b8b4ac'; ctx.beginPath(); ctx.arc(bx - 1.4, by - 1.4, 2.2, 0, 6.3); ctx.fill();
+        // мягкие пятна, бесшовные по краям; sx, sy — растяжение
+        const blots = (count, colors, min, max, alpha, sx = 1, sy = 1) => {
+            for (let i = 0; i < count; i++) {
+                const x = rnd() * s, y = rnd() * s, r = min + rnd() * (max - min), c = colors[Math.floor(rnd() * colors.length)], a = alpha * (0.35 + rnd() * 0.65);
+                for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) {
+                    if (x + ox < -r * sx || x + ox > s + r * sx || y + oy < -r * sy || y + oy > s + r * sy) continue;
+                    ctx.save(); ctx.translate(x + ox, y + oy); ctx.scale(sx, sy);
+                    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(0.65, `rgba(${c},${a * 0.55})`); g.addColorStop(1, `rgba(${c},0)`);
+                    ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
                 }
             }
-            for (let i = 0; i < 75; i++) {   // ржавчина и потёки
-                const x = rnd() * s, y = rnd() * s;
-                ctx.fillStyle = rgb(135 + rnd() * 40, 68 + rnd() * 25, 28, 1, 0.12 + rnd() * 0.3); ctx.beginPath(); ctx.ellipse(x, y, 3 + rnd() * 20, 2 + rnd() * 12, rnd() * 3, 0, 6.3); ctx.fill();
-                if (i % 3 === 0) line(x, y, x + (rnd() - 0.5) * 3, y + 18 + rnd() * 55, 1.5 + rnd() * 2.5, 'rgba(120,58,22,0.3)');
+        };
+        const streaks = (count, color, vertical, minL, maxL, w, a) => {
+            for (let i = 0; i < count; i++) {
+                const x = rnd() * s, y = rnd() * s, l = minL + rnd() * (maxL - minL), j = (rnd() - 0.5) * 5, style = `rgba(${color},${a * (0.35 + rnd() * 0.65)})`, width = w * (0.4 + rnd());
+                for (const o of [-s, 0]) vertical ? line(x, y + o, x + j, y + o + l, width, style) : line(x + o, y, x + o + l, y + j, width, style);
             }
-            for (let i = 0; i < 45; i++) { const x = rnd() * s, y = rnd() * s; line(x, y, x + 8 + rnd() * 26, y + (rnd() - 0.5) * 18, 1, 'rgba(225,222,215,0.35)'); }
-            speckle(3000, 0.2);
-        } else {
-            ctx.fillStyle = '#55524c'; ctx.fillRect(0, 0, s, s);   // раствор
-            const rows = 6, h = s / rows;
+        };
+        ctx.lineCap = 'round';
+        const bark = () => {   // обветренная серо-бурая древесина
+            ctx.fillStyle = '#675c4f'; ctx.fillRect(0, 0, s, s);
+            blots(110, ['58,48,40', '128,116,100', '92,80,66'], 14, 55, 0.7, 3, 0.55);
+            streaks(650, '40,32,26', false, 14, 110, 2, 0.75); streaks(420, '166,153,133', false, 10, 80, 1.6, 0.6);
+            blots(300, ['206,192,164', '176,158,128'], 2, 10, 0.85, 3.4, 0.5); streaks(70, '24,18,14', false, 30, 130, 3, 0.8);
+            speckle(7000, 0.3);
+        };
+        const rock = () => {   // серо-голубой дикий камень
+            ctx.fillStyle = '#7d8088'; ctx.fillRect(0, 0, s, s);
+            blots(120, ['74,76,84', '152,155,160', '112,106,100'], 14, 60, 0.7);
+            blots(500, ['62,64,70', '176,178,180'], 1.5, 7, 0.65);
+            streaks(120, '48,50,56', false, 8, 45, 1.4, 0.65); streaks(80, '184,186,188', false, 6, 30, 1.2, 0.5);
+            speckle(9000, 0.28);
+        };
+        const rust = () => {   // ржавое железо с рыжими и выцветшими пятнами
+            ctx.fillStyle = '#8c654a'; ctx.fillRect(0, 0, s, s);
+            blots(90, ['106,62,40', '170,116,72', '128,112,98', '150,128,84'], 18, 80, 0.8, 0.8, 1.6);
+            blots(240, ['150,76,36', '82,48,32', '184,134,82'], 2, 15, 0.7, 0.8, 1.5);
+            streaks(240, '92,46,24', true, 20, 130, 3, 0.55); streaks(90, '196,168,128', true, 15, 80, 2, 0.35);
+            speckle(7000, 0.24);
+        };
+        if (kind === 'bark') bark();
+        else if (kind === 'rock') rock();
+        else if (kind === 'rust') rust();
+        else if (kind === 'stick') {   // сухая серо-бурая древесина прутьев, волокна вдоль
+            ctx.fillStyle = '#948270'; ctx.fillRect(0, 0, s, s);
+            blots(130, ['82,68,54', '178,166,148', '128,104,80'], 10, 46, 0.7, 0.55, 2.8);
+            streaks(750, '48,38,29', true, 15, 120, 2.2, 0.7); streaks(420, '206,196,178', true, 12, 80, 1.8, 0.65);
+            blots(180, ['52,40,30'], 2, 8, 0.8, 0.8, 2); speckle(6000, 0.28);
+        } else if (kind === 'twig') {   // настил из прутьев на жердях
+            ctx.fillStyle = '#2b231b'; ctx.fillRect(0, 0, s, s);
+            const pole = (x1, y1, x2, y2, w, light) => {
+                const mx = (x1 + x2) / 2 + (rnd() - 0.5) * 12, my = (y1 + y2) / 2 + (rnd() - 0.5) * 12;
+                for (const [k, style, o] of [[1.35, 'rgba(16,11,7,0.85)', 0], [1, `rgb(${light | 0},${(light * 0.88) | 0},${(light * 0.74) | 0})`, 0], [0.28, 'rgba(232,220,196,0.4)', -w * 0.22]]) {
+                    ctx.strokeStyle = style; ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(x1 + o, y1 + o); ctx.quadraticCurveTo(mx + o, my + o, x2 + o, y2 + o); ctx.stroke();
+                }
+            };
+            for (let x = 8; x < s; x += 17) pole(x + (rnd() - 0.5) * 7, -6, x + (rnd() - 0.5) * 12, s + 6, 9 + rnd() * 7, 92 + rnd() * 75);
+            for (const y of [30, 190, 330, 482]) {
+                pole(-6, y, s + 6, y + (rnd() - 0.5) * 8, 17, 150 + rnd() * 25);
+                for (let x = 60; x < s; x += 190) for (const d of [-1, 1]) line(x - 10, y - 13 * d, x + 10, y + 13 * d, 3.5, '#c9b58c');
+            }
+            streaks(500, '40,30,22', true, 8, 40, 1, 0.5); speckle(3500, 0.25);
+        } else if (kind === 'wood') {   // пол из брёвен
+            bark();
+            const h = s / 7;
+            for (let i = 0; i < 7; i++) {
+                const y = i * h, g = ctx.createLinearGradient(0, y, 0, y + h);
+                g.addColorStop(0, 'rgba(12,8,5,0.85)'); g.addColorStop(0.22, 'rgba(20,14,10,0.1)'); g.addColorStop(0.42, 'rgba(255,240,215,0.14)'); g.addColorStop(0.75, 'rgba(20,14,10,0.12)'); g.addColorStop(1, 'rgba(12,8,5,0.85)');
+                ctx.fillStyle = g; ctx.fillRect(0, y, s, h);
+                const x = rnd() * s; line(x, y + 4, x, y + h - 4, 5, 'rgba(15,10,6,0.9)'); line(x + 5, y + 6, x + 5, y + h - 6, 3, 'rgba(215,192,150,0.65)');
+            }
+        } else if (kind === 'stone') {   // каменная кладка со светлым раствором
+            ctx.fillStyle = '#6b6659'; ctx.fillRect(0, 0, s, s); speckle(5000, 0.3);
+            const pat = document.createElement('canvas'); pat.width = pat.height = s;
+            { const main = ctx; ctx = pat.getContext('2d'); ctx.lineCap = 'round'; rock(); ctx = main; }
+            const rows = 9, h = s / rows;
             for (let r = 0; r < rows; r++) {
-                const widths = []; let total = 0;
-                while (total < s - 70) { const w = 80 + rnd() * 80; widths.push(w); total += w; }
-                const k = s / total; let x = (r % 2) * 47 + rnd() * 20;
-                for (const raw of widths) {
-                    const w = raw * k, tone = 0.8 + rnd() * 0.38, warm = (rnd() - 0.5) * 12;
-                    const j = () => (rnd() - 0.5) * 7;
-                    const pts = [[4 + j(), 4 + j()], [w / 2, 3 + j()], [w - 4 + j(), 4 + j()], [w - 3 + j(), h / 2], [w - 4 + j(), h - 4 + j()], [w / 2, h - 3 + j()], [4 + j(), h - 4 + j()], [3 + j(), h / 2]];
-                    const spots = Array.from({ length: 22 }, () => [rnd() * w, rnd() * h, 1.5 + rnd() * 6, rnd()]);
-                    for (const dx of [0, -s]) {   // камень на краю продолжается с другой стороны
-                        const bx = (x % s) + dx, by = r * h;
-                        const path = () => { ctx.beginPath(); pts.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](bx + px, by + py)); ctx.closePath(); };
-                        path(); ctx.fillStyle = rgb(136 + warm, 134, 128 - warm, tone); ctx.fill();
-                        ctx.save(); path(); ctx.clip();
-                        for (const [px, py, rad, v] of spots) { ctx.fillStyle = v < 0.5 ? 'rgba(45,42,38,0.22)' : 'rgba(215,212,200,0.2)'; ctx.beginPath(); ctx.arc(bx + px, by + py, rad, 0, 6.3); ctx.fill(); }
-                        line(bx + 3, by + 5, bx + w - 3, by + 5, 5, 'rgba(235,232,222,0.3)'); line(bx + 3, by + h - 5, bx + w - 3, by + h - 5, 7, 'rgba(25,22,18,0.35)');
+                const start = rnd() * s;
+                for (let used = 0; used < s - 1;) {
+                    let w = 45 + rnd() * rnd() * 130 + rnd() * 25; if (s - used - w < 45) w = s - used;
+                    const j = () => (rnd() - 0.5) * 8, x0 = start + used;
+                    const pts = [[5 + j(), 5 + j()], [w * 0.5, 4 + j()], [w - 5 + j(), 5 + j()], [w - 3, h * 0.5 + j()], [w - 5 + j(), h - 5 + j()], [w * 0.45, h - 4 + j()], [5 + j(), h - 5 + j()], [3, h * 0.5 + j()]];
+                    const tone = rnd();
+                    for (const o of [-s, -2 * s, 0]) {
+                        const path = () => { ctx.beginPath(); pts.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](x0 + o + px, r * h + py)); ctx.closePath(); };
+                        ctx.save(); path(); ctx.clip(); ctx.drawImage(pat, 0, 0); ctx.fillStyle = tone < 0.5 ? `rgba(20,22,28,${0.1 + tone * 0.5})` : `rgba(215,215,210,${(tone - 0.5) * 0.35})`; ctx.fillRect(x0 + o, r * h, w, h);
+                        line(x0 + o + 4, r * h + 6, x0 + o + w - 4, r * h + 6, 4, 'rgba(230,230,225,0.28)'); line(x0 + o + 4, r * h + h - 6, x0 + o + w - 4, r * h + h - 6, 6, 'rgba(8,8,10,0.4)');
                         ctx.restore();
                     }
-                    x += w;
+                    used += w;
                 }
             }
-            speckle(5000, 0.25);
+        } else {   // гофрированные листы внахлёст
+            rust();
+            const ribs = (x, y, w, h) => { for (let rx = x + 4; rx < x + w - 6; rx += 18) { line(rx, y + 3, rx, y + h - 3, 6, 'rgba(30,14,6,0.42)'); line(rx + 8, y + 3, rx + 8, y + h - 3, 4, 'rgba(245,205,160,0.26)'); } };
+            for (const [x, y, w, h, dim] of [[0, 0, 180, 270, 0], [180, 0, 190, 205, 0.16], [370, 0, 142, 290, -0.08], [0, 270, 150, 242, 0.1], [150, 205, 220, 307, -0.05], [370, 290, 142, 222, 0.1], [22, 365, 126, 110, -0.12], [206, 70, 135, 175, 0.2], [292, 300, 133, 153, 0]]) {
+                ctx.fillStyle = dim > 0 ? `rgba(15,8,4,${dim})` : `rgba(255,215,170,${-dim})`; ctx.fillRect(x, y, w, h); ribs(x, y, w, h);
+                line(x, y + h, x + w, y + h, 5, 'rgba(15,8,4,0.65)'); line(x + w, y, x + w, y + h, 5, 'rgba(15,8,4,0.55)'); line(x, y, x + w, y, 2, 'rgba(255,220,180,0.4)');
+            }
+            speckle(2500, 0.2);
         }
     }
     //</piece-textures>
+    //<wall-relief>
+    // объёмные стены: брёвна, каменные блоки и гофрированные листы — настоящая геометрия поверх тонкой сердцевины
+    function reliefNoise(x, y) {
+        const h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+        const ix = Math.floor(x), iy = Math.floor(y), s = t => t * t * (3 - 2 * t), fx = s(x - ix), fy = s(y - iy), mix = (a, b, t) => a + (b - a) * t;
+        return mix(mix(h(ix, iy), h(ix + 1, iy), fx), mix(h(ix, iy + 1), h(ix + 1, iy + 1), fx), fy);
+    }
+    function reliefRandom(seed) { let n = (Math.abs(seed | 0) % 2147483646) + 1; return () => (n = (n * 48271) % 2147483647) / 2147483647; }
+    // сетка вершин -> треугольники; point(i,j) = [u, v, d, яркость, tu, tv]; smooth — сглаженные нормали
+    function reliefGrid(out, nu, nv, point, smooth) {
+        const P = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(point(i, j));
+        const at = (i, j) => j * (nu + 1) + i, tris = [];
+        for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) tris.push([at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)]);
+        const faceN = t => { const [a, b, c] = t.map(k => P[k]); const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; };
+        const sum = P.map(() => [0, 0, 0]);
+        if (smooth) for (const t of tris) { const n = faceN(t); for (const k of t) for (let c = 0; c < 3; c++) sum[k][c] += n[c]; }
+        for (const t of tris) {
+            const fn = faceN(t); if (Math.hypot(...fn) < 1e-10) continue;
+            for (const k of t) { const n = smooth ? sum[k] : fn, l = Math.hypot(...n) || 1, p = P[k]; out.push({ p: [p[0], p[1], p[2]], n: [n[0] / l, n[1] / l, n[2] / l], uv: [p[4], p[5]], c: p[3] }); }
+        }
+    }
+    // участок стены [u0,u1]×[v0,v1]; d — расстояние наружу от середины стены. Узор общий для всей стены, поэтому у окон и проёмов он не «съезжает»
+    function reliefPanel(tier, u0, u1, v0, v1, seed) {
+        const out = [];
+        if (tier === 'twig') {
+            // жердь или прут: труба вдоль ломаной path(t) -> [u, v, d]
+            const tube = (path, radius, segs, sides, tone, shift) => reliefGrid(out, sides, segs, (i, j) => {
+                const t = j / segs, c = path(t), a = path(Math.max(0, t - 0.01)), b = path(Math.min(1, t + 0.01));
+                let du = b[0] - a[0], dv = b[1] - a[1]; const len = Math.hypot(du, dv) || 1; du /= len; dv /= len;
+                const ang = -i / sides * Math.PI * 2, r = radius(t), cs = Math.cos(ang), sn = Math.sin(ang);
+                const u = Math.max(u0, Math.min(u1, c[0] + dv * cs * r)), v = Math.max(v0, Math.min(v1, c[1] - du * cs * r));
+                return [u, v, c[2] + sn * r, tone * (0.9 + 0.18 * sn), i / sides * 0.25 + shift, t * len * 40 + shift];
+            }, true);
+            // часть отрезка [a, b], попадающая в [lo, hi]
+            const span = (a, b, lo, hi) => [Math.max(a, lo), Math.min(b, hi)];
+            const mirrored = seed % 2 === 0, global = u => mirrored ? -u : u;
+            // редкие дыры, сквозь которые видно: [u, v, полуширина, полувысота]
+            const holes = [[-0.78, 2.28, 0.075, 0.34], [0.52, 0.72, 0.085, 0.3], [0.86, 1.7, 0.06, 0.26], [-0.12, 1.12, 0.05, 0.2]];
+            const spacing = 0.103;
+            for (let k = 0; k < 29; k++) {   // вертикальные кривые прутья
+                const rnd = reliefRandom(seed * 101 + k * 733 + 19);
+                for (let warm = 0; warm < 3; warm++) rnd();
+                const home = global(-1.45 + k * spacing + (mirrored ? spacing / 2 : 0) + (rnd() - 0.5) * 0.035);
+                const r = 0.024 + rnd() * 0.022, tone = 0.68 + rnd() * 0.55, shift = rnd(), phase = rnd() * 60, lean = (rnd() - 0.5) * 0.1;
+                const [lo, hi] = span(0.01 + rnd() * 0.1, 2.99 - rnd() * 0.1, v0, v1);
+                if (hi - lo < 0.06 || home < u0 + 0.01 || home > u1 - 0.01) continue;
+                tube(t => {
+                    const v = lo + (hi - lo) * t;
+                    let u = home + lean * (v / 3 - 0.5) + (reliefNoise(phase, v * 2.3) - 0.5) * 0.075;
+                    for (const [hu, hv, hw, hh] of holes) {   // прут огибает дыру
+                        const q = (v - hv) / hh; if (Math.abs(q) >= 1) continue;
+                        const dx = u - global(hu), need = (hw + r) * (1 - q * q);
+                        if (Math.abs(dx) < need) u = global(hu) + (dx >= 0 ? need : -need);
+                    }
+                    return [u, v, 0.018 + (reliefNoise(phase + 9, v * 3) - 0.5) * 0.024];
+                }, t => r * (0.82 + 0.35 * reliefNoise(phase + 3, t * 9)), Math.max(2, Math.ceil((hi - lo) / 0.27)), 5, tone, shift);
+            }
+            // тёмный задний ряд закрывает мелкие просветы, остаются только дыры
+            if (seed !== 2) for (let k = 0; k < 40; k++) {
+                const home = -1.46 + k * 0.075, phase = k * 7.3 + seed;
+                const hole = holes.find(([hu, , hw]) => Math.abs(home - hu) < hw + 0.03);
+                const parts = hole ? [[0.02, hole[1] - hole[3] * 0.85], [hole[1] + hole[3] * 0.85, 2.98]] : [[0.02, 2.98]];
+                for (const [from, to] of parts) {
+                    const [lo, hi] = span(from, to, v0, v1);
+                    if (hi - lo < 0.06 || home < u0 + 0.01 || home > u1 - 0.01) continue;
+                    tube(t => { const v = lo + (hi - lo) * t; return [home + (reliefNoise(phase, v * 2.1) - 0.5) * 0.04, v, -0.008]; }, () => 0.036, Math.max(1, Math.ceil((hi - lo) / 0.5)), 4, 0.42, k * 0.17);
+                }
+            }
+            const rnd = reliefRandom(seed * 211 + 5);
+            for (let k = 0; k < 4; k++) rnd();
+            // корявые ветки поверх решётки
+            for (const [bu, from, to, drift] of [[-0.95, 0.15, 2.5, 0.28], [0.18, 0.7, 2.95, -0.2], [0.98, 0.05, 1.9, -0.34]]) {
+                const [lo, hi] = span(from, to, v0, v1), phase = rnd() * 40;
+                if (hi - lo < 0.15 || bu < u0 + 0.06 || bu > u1 - 0.06) continue;
+                tube(t => { const v = lo + (hi - lo) * t; return [bu + drift * ((v - from) / (to - from) - 0.5) + (reliefNoise(phase, v * 3.4) - 0.5) * 0.16, v, 0.068]; }, t => 0.024 - 0.009 * t, 10, 5, 1.2, rnd());
+            }
+            // поперечные жерди и стойки рамы
+            const bars = v1 - v0 < 0.5 ? [[(v0 + v1) / 2, 0.055]] : [[0.1, 0.07], [0.82, 0.048], [1.52, 0.048], [2.32, 0.052], [2.9, 0.07]];
+            const posts = [-1.43, 1.43].filter(u => u > u0 + 0.03 && u < u1 - 0.03);
+            for (const [y, r] of bars) {
+                const phase = rnd() * 40, tone = 0.92 + rnd() * 0.3;
+                if (y < v0 + r * 0.6 || y > v1 - r * 0.6) continue;
+                tube(t => { const u = u0 + (u1 - u0) * t; return [u, y + (reliefNoise(phase, u * 1.7) - 0.5) * 0.05, 0.082]; }, t => r * (0.88 + 0.26 * reliefNoise(phase + 2, t * 7)), 12, 7, tone, rnd());
+            }
+            if (v1 - v0 > 0.5) for (const x of posts) tube(t => [x + (reliefNoise(x * 5, t * 5) - 0.5) * 0.035, v0 + (v1 - v0) * t, 0.088], () => 0.062, 10, 7, 0.9, rnd());
+            // обвязка вокруг окна и дверного проёма
+            const edge = (ua, va, ub, vb) => tube(t => [ua + (ub - ua) * t, va + (vb - va) * t, 0.092], () => 0.052, 8, 7, 1.02, 0.3);
+            const half = v0 > 2.12 ? 0.62 : 0.72;
+            if (Math.abs(v1 - 1.0) < 0.01 && u1 - u0 > 2) edge(-0.75, 0.945, 0.75, 0.945);
+            if (v0 > 2.05 && u1 - u0 > 2) edge(-half, v0 + 0.055, half, v0 + 0.055);
+            if (u1 - u0 < 1.2 && v1 - v0 > 0.5) { const x = Math.abs(u0) < Math.abs(u1) ? u0 + 0.055 : u1 - 0.055; edge(x, v0 + 0.005, x, v1 - 0.005); }
+            // верёвочные обмотки на пересечениях
+            for (const [y, r] of bars) for (const x of [...posts, -0.42, 0.55]) {
+                if (y < v0 + 0.09 || y > v1 - 0.09 || x < u0 + 0.09 || x > u1 - 0.09) continue;
+                for (const [sx, sy] of [[1, 1], [1, -1], [0.35, 1]]) tube(t => { const q = t * 2 - 1; return [x + q * 0.062 * sx, y + q * (r + 0.018) * sy, 0.1 + (1 - q * q) * (r + 0.012)]; }, () => 0.011, 6, 4, 1.4, 0.4);
+            }
+            // провисшие верёвки
+            for (const [a, ya, b, yb, sag] of [[-1.4, 2.3, -0.42, 1.85, 0.28], [0.55, 1.52, 1.38, 0.95, 0.24]]) {
+                if (a < u0 || b > u1 || Math.min(ya, yb) - sag < v0 || Math.max(ya, yb) > v1) continue;
+                tube(t => [a + (b - a) * t, ya + (yb - ya) * t - Math.sin(Math.PI * t) * sag, 0.135], () => 0.008, 14, 4, 1.3, 0.7);
+            }
+        } else if (tier === 'wood') {
+            const H = 3 / 7;
+            for (let row = Math.floor(v0 / H + 1e-6); row * H < v1 - 0.02; row++) {
+                const lo = Math.max(v0, row * H), hi = Math.min(v1, (row + 1) * H); if (hi - lo < 0.03) continue;
+                const rnd = reliefRandom(seed * 31 + row * 977 + 11), tone = 0.96 + rnd() * 0.3, fat = 0.9 + rnd() * 0.12, joint = -1.0 + rnd() * 2.0;
+                const cuts = [u0, u1]; if (joint > u0 + 0.12 && joint < u1 - 0.12) cuts.splice(1, 0, joint);
+                const mid = (row + 0.5) * H;
+                const depth = (u, v) => { const t = Math.max(-1, Math.min(1, (v - mid) / (H * 0.51))); return 0.045 + 0.115 * fat * Math.pow(Math.max(0, 1 - t * t), 0.42) + (reliefNoise(u * 3.5 + row * 9, v * 11) - 0.5) * 0.022 * (1 - t * t); };
+                for (let s = 0; s < cuts.length - 1; s++) {
+                    const a = cuts[s] + (s ? 0.012 : 0), b = cuts[s + 1] - (s < cuts.length - 2 ? 0.012 : 0), nu = Math.max(2, Math.ceil((b - a) / 0.22)), shift = rnd();
+                    reliefGrid(out, nu, 8, (i, j) => {
+                        const u = a + (b - a) * i / nu, k = (1 - Math.cos(Math.PI * j / 8)) / 2, v = lo + (hi - lo) * k, t = (v - mid) / (H * 0.5);
+                        return [u, v, depth(u, v), tone * (1.04 - 0.5 * Math.pow(Math.min(1, Math.abs(t)), 4)), u / 1.5 + shift, v / 1.5 + shift * 0.7];
+                    }, true);
+                    // торцы бревна: светлый спил
+                    for (const [u, side] of [[a, -1], [b, 1]]) reliefGrid(out, 1, 8, (i, j) => {
+                        const k = (1 - Math.cos(Math.PI * j / 8)) / 2, v = lo + (hi - lo) * k, near = (side > 0) === (i === 0);
+                        return [u, v, near ? depth(u, v) : 0.03, tone * 1.35, u / 1.5 + i * 0.05, v / 1.5];
+                    }, false);
+                }
+            }
+        } else if (tier === 'stone') {
+            const rows = [0]; { const rnd = reliefRandom(seed * 17 + 5); while (rows[rows.length - 1] < 3.0) rows.push(rows[rows.length - 1] + 0.22 + rnd() * 0.13); const k = 3 / rows[rows.length - 1]; for (let i = 0; i < rows.length; i++) rows[i] *= k; }
+            for (let r = 0; r < rows.length - 1; r++) {
+                const rnd = reliefRandom(seed * 53 + r * 1931 + 7);
+                for (let x = -1.5; x < 1.5 - 0.01;) {
+                    let w = 0.24 + rnd() * rnd() * 0.75 + rnd() * 0.15; if (1.5 - x - w < 0.24) w = 1.5 - x;
+                    const a = Math.max(u0, x + 0.002), b = Math.min(u1, x + w - 0.002), lo = Math.max(v0, rows[r] + 0.002), hi = Math.min(v1, rows[r + 1] - 0.002);
+                    const tone = 0.76 + rnd() * 0.38, bulge = 0.028 + rnd() * 0.034, shift = rnd(), tiltU = (rnd() - 0.5) * 0.025, tiltV = (rnd() - 0.5) * 0.025, phase = rnd() * 50;
+                    x += w;
+                    if (b - a < 0.05 || hi - lo < 0.05) continue;
+                    const nu = Math.max(3, Math.ceil((b - a) / 0.11)), nv = 4;
+                    reliefGrid(out, nu, nv, (i, j) => {
+                        let u = a + (b - a) * i / nu, v = lo + (hi - lo) * j / nv;
+                        const edgeU = i === 0 || i === nu, edgeV = j === 0 || j === nv;
+                        if (!edgeU) u += (reliefNoise(phase + i * 1.7, j * 1.3) - 0.5) * 0.045;
+                        if (edgeU && !edgeV) u += (reliefNoise(phase + j * 2.1, i) - 0.5) * 0.04;
+                        if (!edgeV) v += (reliefNoise(phase + j * 1.9, i * 1.5) - 0.5) * 0.03;
+                        if (edgeV && !edgeU) v += (reliefNoise(phase + i * 2.3, j) - 0.5) * 0.03;
+                        if (edgeU && edgeV) { u += i ? -0.012 : 0.012; v += j ? -0.01 : 0.01; }
+                        u = Math.max(u0, Math.min(u1, u)); v = Math.max(v0, Math.min(v1, v));
+                        const rim = edgeU || edgeV;
+                        const d = rim ? 0.092 : 0.1 + bulge + (reliefNoise(u * 7 + phase, v * 7) - 0.5) * 0.045 + tiltU * (i / nu - 0.5) * 2 + tiltV * (j / nv - 0.5) * 2;
+                        return [u, v, d, tone * (rim ? 0.72 : 1), u / 1.5 + shift, v / 1.5 + shift * 1.3];
+                    }, false);
+                }
+            }
+        } else if (tier === 'metal') {
+            // [левый край, низ, ширина, высота, слой, оттенок]
+            const sheets = [[-1.5, 0, 1.08, 1.55, 0, 0.98], [-0.45, 0, 1.05, 1.2, 1, 0.84], [0.55, 0, 0.95, 1.7, 0, 1.08], [-1.5, 1.45, 0.9, 1.55, 1, 0.9], [-0.66, 1.12, 1.3, 1.88, 0, 1.05], [0.56, 1.6, 0.94, 1.4, 1, 0.9],
+                [-1.38, 0.18, 0.74, 0.92, 2, 1.12], [-0.28, 1.5, 0.8, 1.02, 2, 0.8], [0.22, 0.42, 0.78, 0.9, 3, 1.0]];
+            const rnd = reliefRandom(seed * 7 + 3);
+            sheets.forEach(([x, y, w, h, layer, tone], n) => {
+                const mirror = seed % 2 ? -1 : 1, left = mirror > 0 ? x : -x - w;
+                const a = Math.max(u0, left), b = Math.min(u1, left + w), lo = Math.max(v0, y), hi = Math.min(v1, y + h), shift = rnd(), lean = (rnd() - 0.5) * 0.006;
+                if (b - a < 0.04 || hi - lo < 0.04) return;
+                const base = 0.099 + layer * 0.014 + (n % 3) * 0.002, pitch = 0.105, nu = Math.max(2, Math.ceil((b - a) / (pitch / 5))), nv = 1;
+                const wave = u => base + 0.019 * Math.sin(u / pitch * Math.PI * 2);
+                const U = i => a + (b - a) * i / nu, V = j => lo + (hi - lo) * j / nv;
+                reliefGrid(out, nu, nv, (i, j) => [U(i), V(j), wave(U(i)) + lean * (j / nv - 0.5), tone * (1.04 + 0.2 * Math.sin(U(i) / pitch * Math.PI * 2 + 1.1) * 0.5) * (j === 0 ? 0.82 : 1), U(i) / 1.5 + shift, V(j) / 1.5 + shift], true);
+                // кромки листа, чтобы нахлёст был объёмным
+                for (const [v, dir] of [[lo, 1], [hi, -1]]) reliefGrid(out, nu, 1, (i, j) => { const near = (dir > 0) === (j === 1); return [U(i), v, near ? wave(U(i)) + (dir > 0 ? -lean : lean) * 0.5 : 0.05, tone * 0.55, U(i) / 1.5, v / 1.5 + j * 0.04]; }, false);
+                // гвозди
+                for (const bu of [a + 0.06, (a + b) / 2, b - 0.06]) for (const bv of [lo + 0.06, hi - 0.06]) {
+                    if (b - a < 0.3 || hi - lo < 0.3) continue;
+                    const cu = (Math.round(bu / pitch - 0.25) + 0.25) * pitch, top = wave(cu) + 0.012, R = 0.017;
+                    if (cu < a + R || cu > b - R) continue;
+                    reliefGrid(out, 6, 2, (i, j) => { const ang = i / 6 * Math.PI * 2, r = [R, R * 0.7, 0][j]; return [cu + Math.cos(ang) * r, bv + Math.sin(ang) * r, top - [0.016, 0.001, -0.003][j], 0.5, ang / 6, j * 0.02]; }, false);
+                }
+            });
+        }
+        return out;
+    }
+    // все объёмные грани детали -> плоские массивы. faces: [u0,u1,v0,v1, cx,cy,cz, поворот, сдвиг наружу, узор]
+    function reliefData(tier, faces) {
+        const pos = [], nor = [], uv = [], col = [];
+        for (const [u0, u1, v0, v1, cx, cy, cz, turn, offset, seed, lift = 0] of faces) {
+            const cs = Math.cos(turn), sn = Math.sin(turn);
+            for (const q of reliefPanel(tier, u0, u1, v0 + lift, v1 + lift, seed)) {
+                const [u, v, d] = q.p, z = d + offset;
+                pos.push(cx + u * cs + z * sn, cy + v - lift, cz - u * sn + z * cs);
+                const [nx, ny, nz] = q.n;
+                nor.push(nx * cs + nz * sn, ny, -nx * sn + nz * cs); uv.push(...q.uv); col.push(q.c);
+            }
+        }
+        return { pos, nor, uv, col };
+    }
+    // какие грани каждой детали делать объёмными
+    function reliefFaces(type) {
+        const both = (u0, u1, v0, v1) => [[u0, u1, v0, v1, 0, 0, 0, 0, 0, 1], [-u1, -u0, v0, v1, 0, 0, 0, Math.PI, 0, 2]];
+        if (type === 'wall') return both(-1.5, 1.5, 0, 3);
+        if (type === 'half_wall') return both(-1.5, 1.5, 0, HALF_WALL_H);
+        if (type === 'window_wall') return [...both(-1.5, 1.5, 0, 1.0), ...both(-1.5, -0.65, 1.0, 2.1), ...both(0.65, 1.5, 1.0, 2.1), ...both(-1.5, 1.5, 2.1, 3)];
+        if (type === 'doorway') return [...both(-1.5, -0.55, 0, 2.15), ...both(0.55, 1.5, 0, 2.15), ...both(-1.5, 1.5, 2.15, 3)];
+        if (type === 'foundation') return [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return [-1.5, 1.5, 0, 0.35, 0, 0, 0, a, GRID / 2 - 0.09, i + 3, 0.04]; });
+        if (type === 'tri_foundation') return [0, 1, 2].map(i => { const a = i * Math.PI * 2 / 3; return [-1.5, 1.5, 0, 0.35, 0, 0, 0, a, TRI_H / 3 - 0.09, i + 3, 0.04]; });
+        return null;
+    }
+    //</wall-relief>
 
     const tierMats = {};
-    function tierMaterial(tier) {
-        if (tierMats[tier]) return tierMats[tier];
+    function canvasMaterial(kind, options) {
         const cv = document.createElement('canvas'); cv.width = cv.height = 512;
-        paintPiece(tier, cv.getContext('2d'), 512);
+        paintPiece(kind, cv.getContext('2d'), 512);
         const map = new THREE.CanvasTexture(cv);
         map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-        return tierMats[tier] = new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.92, flatShading: true });
+        return new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.92, ...options });
+    }
+    function tierMaterial(tier) {
+        return tierMats[tier] || (tierMats[tier] = canvasMaterial(tier, { flatShading: true, ...(tier === 'metal' ? { roughness: 0.65, metalness: 0.25 } : {}) }));
+    }
+    // фактура объёмных частей и то, что видно в щелях между ними
+    const RELIEF_LOOK = { twig: { surface: 'stick', gap: 0x000000, open: true }, wood: { surface: 'bark', gap: 0x2a2018 }, stone: { surface: 'rock', gap: 0x767060 }, metal: { surface: 'rust', gap: 0x35231a } };
+    const reliefMats = {}, gapMats = {}, reliefGeos = {};
+    function reliefMaterial(tier) {
+        return reliefMats[tier] || (reliefMats[tier] = canvasMaterial(RELIEF_LOOK[tier].surface, { vertexColors: true, ...(tier === 'metal' ? { roughness: 0.62, metalness: 0.3 } : {}) }));
+    }
+    function gapMaterial(tier) {
+        // у соломы сердцевина невидима (сквозь щели видно), но прицел и пули по-прежнему в неё попадают
+        return gapMats[tier] || (gapMats[tier] = new THREE.MeshStandardMaterial({ color: RELIEF_LOOK[tier].gap, roughness: 1, visible: !RELIEF_LOOK[tier].open }));
+    }
+    function reliefGeometry(type, tier) {
+        const key = type + ':' + tier;
+        if (!reliefGeos[key]) {
+            const d = reliefData(tier, reliefFaces(type)), geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(d.nor, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(d.col.flatMap(c => { const l = Math.pow(c, 2.2); return [l, l, l]; }), 3));
+            geo.computeBoundingSphere();
+            reliefGeos[key] = geo;
+        }
+        return reliefGeos[key];
+    }
+    // навешивает объём на готовую деталь (и заново после улучшения). Прицел и столкновения работают по сердцевине
+    function dressPiece(piece, type, tier) {
+        const old = piece.userData.relief;
+        if (old) { piece.remove(old); piece.userData.relief = null; }
+        const core = piece.userData.core || [];
+        const solid = reliefFaces(type) && RELIEF_LOOK[tier];
+        const thin = solid && !type.includes('foundation');
+        for (const m of core) {
+            m.scale.z = thin ? 0.7 : 1;   // стену делаем тоньше, чтобы щели имели глубину
+            if (thin) m.material = gapMaterial(tier);
+        }
+        if (!solid) return;
+        const mesh = new THREE.Mesh(reliefGeometry(type, tier), reliefMaterial(tier));
+        mesh.userData.relief = true; mesh.raycast = () => {};
+        piece.userData.relief = mesh; piece.add(mesh);
     }
     // раскладывает текстуру по размерам детали в метрах, чтобы доски и камни не растягивались
     function worldUV(mesh) {
@@ -493,7 +757,11 @@ window.RustBuilding = (function () {
             g.add(body, led);
         }
 
-        if (!isGhost) g.traverse(c => { if (c.isMesh && c.material === mat) worldUV(c); });
+        if (!isGhost) {
+            g.traverse(c => { if (c.isMesh && c.material === mat) worldUV(c); });
+            // сердцевина стен — то, что под объёмом
+            if (['wall', 'half_wall', 'window_wall', 'doorway'].includes(type)) g.userData.core = g.children.slice();
+        }
         return g;
     }
 
@@ -769,9 +1037,10 @@ window.RustBuilding = (function () {
 
         const outlineMesh = createBlueOutlineForMesh(mesh);
         mesh.add(outlineMesh);
+        dressPiece(mesh, data.type, data.tier || 'wood');
 
         mesh.traverse(child => {
-            if (child.isMesh && child.parent !== outlineMesh) {
+            if (child.isMesh && child.parent !== outlineMesh && !child.userData.relief) {
                 child.userData.buildId = data.id;
                 buildRaycastTargets.push(child);
             }
@@ -869,7 +1138,8 @@ window.RustBuilding = (function () {
         p.tier = tier;
         p.hp = TIERS[tier].hp;
         const mat = tierMaterial(tier);
-        p.mesh.traverse(c => { if (c.isMesh && c.parent !== p.outlineMesh) c.material = mat; });
+        p.mesh.traverse(c => { if (c.isMesh && c.parent !== p.outlineMesh && !c.userData.relief) c.material = mat; });
+        dressPiece(p.mesh, p.type, tier);
     }
 
     const BREAK_FX_RANGE = 16;
