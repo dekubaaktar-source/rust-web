@@ -33,7 +33,8 @@ window.RustBuilding = (function () {
     const TIERS = {
         twig: { name: 'Солома', color: 0xc2a35d, hp: 50 },
         wood: { name: 'Дерево', color: 0x7a4b26, hp: 250 },
-        stone: { name: 'Камень', color: 0x7d8085, hp: 500 }
+        stone: { name: 'Камень', color: 0x7d8085, hp: 500 },
+        metal: { name: 'Железо', color: 0x6f6a64, hp: 1000 }
     };
 
     const PLAN_OPTIONS = [
@@ -49,9 +50,11 @@ window.RustBuilding = (function () {
 
     const DEPLOYABLE_MAP = {
         'Деревянная дверь': 'door',
+        'Железная дверь': 'door',
         'Большой сундук': 'box',
         'Кодовый замок': 'codelock',
         'Малая печь': 'furnace',
+        'Печка': 'furnace',
         'Верстак': 'workbench'
     };
 
@@ -168,6 +171,7 @@ window.RustBuilding = (function () {
             if (p.type !== 'door' && p.type !== 'box' && p.type !== 'furnace' && p.type !== 'workbench') {
                 if (p.tier === 'twig') wheelItems.push({ id: 'up_wood', label: 'Улучшить: Дерево', sub: '100 🪵 (250 HP)', icon: '🪵' });
                 if (p.tier === 'twig' || p.tier === 'wood') wheelItems.push({ id: 'up_stone', label: 'Улучшить: Камень', sub: '150 🧱 (500 HP)', icon: '🪨' });
+                if (p.tier !== 'metal') wheelItems.push({ id: 'up_metal', label: 'Улучшить: Железо', sub: '100 ⚙️ металла (1000 HP)', icon: '⚙️' });
             }
             wheelItems.push({ id: 'demolish', label: 'Сломать / Снять', sub: 'Убрать объект', icon: '💥', danger: true });
         }
@@ -192,6 +196,7 @@ window.RustBuilding = (function () {
             } else if (mode === 'hammer' && wheelTargetId) {
                 if (choice.id === 'up_wood') upgradePieceTo(wheelTargetId, 'wood');
                 else if (choice.id === 'up_stone') upgradePieceTo(wheelTargetId, 'stone');
+                else if (choice.id === 'up_metal') upgradePieceTo(wheelTargetId, 'metal');
                 else if (choice.id === 'demolish') demolishPiece(wheelTargetId, true);
             }
         }
@@ -233,11 +238,123 @@ window.RustBuilding = (function () {
         }
     }
 
+    //<piece-textures>
+    // текстуры рисуются кодом: солома из прутьев, дощатое дерево, каменная кладка. Один повтор — 3×3 метра
+    function paintPiece(kind, ctx, s) {
+        let n = 4321 + kind.length * 131;
+        const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647;
+        const rgb = (r, g, b, k = 1, a = 1) => `rgba(${Math.min(255, r * k) | 0},${Math.min(255, g * k) | 0},${Math.min(255, b * k) | 0},${a})`;
+        const line = (x1, y1, x2, y2, w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+        const speckle = (count, a) => { for (let i = 0; i < count; i++) { const v = rnd() < 0.5 ? 0 : 255; ctx.fillStyle = `rgba(${v},${v},${v},${rnd() * a})`; ctx.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2.5, 1 + rnd() * 2.5); } };
+        ctx.lineCap = 'round';
+        if (kind === 'twig') {
+            ctx.fillStyle = '#6d5428'; ctx.fillRect(0, 0, s, s);
+            for (let i = 0; i < 900; i++) {   // солома
+                const x = rnd() * s, y = rnd() * s, a = Math.PI / 2 + (rnd() - 0.5) * 0.5, l = 20 + rnd() * 60;
+                line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 1 + rnd() * 2.5, rgb(205, 170, 92, 0.65 + rnd() * 0.55, 0.85));
+            }
+            for (let x = 22; x < s; x += 78) { line(x, -5, x + (rnd() - 0.5) * 14, s + 5, 17, '#4a3418'); line(x - 4, -5, x - 4, s + 5, 4, 'rgba(190,150,90,0.55)'); }
+            for (const y of [62, 256, 450]) {   // жерди и верёвки в местах связки
+                line(-5, y + (rnd() - 0.5) * 10, s + 5, y + (rnd() - 0.5) * 10, 15, '#553c1c'); line(-5, y - 4, s + 5, y - 4, 3, 'rgba(200,160,95,0.5)');
+                for (let x = 22; x < s; x += 78) for (const d of [-1, 1]) line(x - 11, y - 11 * d, x + 11, y + 11 * d, 4, '#d8c38c');
+            }
+            speckle(2500, 0.25);
+        } else if (kind === 'wood') {
+            const w = s / 8;
+            for (let i = 0; i < 8; i++) {   // вертикальные доски разного оттенка
+                const x = i * w, tone = 0.78 + rnd() * 0.38;
+                ctx.fillStyle = rgb(132, 90, 51, tone); ctx.fillRect(x, 0, w, s);
+                ctx.save(); ctx.beginPath(); ctx.rect(x, 0, w, s); ctx.clip();
+                for (let g = 0; g < 26; g++) { const gx = x + rnd() * w, y = rnd() * s, l = 40 + rnd() * 220; ctx.strokeStyle = rnd() < 0.65 ? rgb(62, 38, 18, tone, 0.45) : rgb(190, 142, 90, tone, 0.35); ctx.lineWidth = 0.8 + rnd() * 2; ctx.beginPath(); ctx.moveTo(gx, y); ctx.bezierCurveTo(gx + (rnd() - 0.5) * 12, y + l * 0.33, gx + (rnd() - 0.5) * 12, y + l * 0.66, gx + (rnd() - 0.5) * 6, y + l); ctx.stroke(); }
+                if (rnd() < 0.7) { const kx = x + w * (0.25 + rnd() * 0.5), ky = rnd() * s; for (let r = 9; r > 1; r -= 2.5) { ctx.strokeStyle = rgb(55, 32, 14, 1, 0.75); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(kx, ky, r * 0.55, r, 0, 0, 6.3); ctx.stroke(); } }
+                ctx.restore();
+                ctx.fillStyle = 'rgba(22,12,5,0.85)'; ctx.fillRect(x, 0, 3.5, s);
+                ctx.fillStyle = 'rgba(225,180,125,0.28)'; ctx.fillRect(x + 4, 0, 2, s);
+            }
+            for (const y of [42, 470]) {   // поперечные брусья с гвоздями
+                ctx.fillStyle = '#5d3d20'; ctx.fillRect(0, y - 22, s, 44);
+                for (let g = 0; g < 14; g++) { const gy = y - 18 + rnd() * 36; line(0, gy, s, gy + (rnd() - 0.5) * 5, 1 + rnd(), 'rgba(35,20,8,0.45)'); }
+                ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, y + 22, s, 5); ctx.fillStyle = 'rgba(230,185,130,0.3)'; ctx.fillRect(0, y - 22, s, 3);
+                for (let i = 0; i < 8; i++) { const x = i * w + w / 2; ctx.fillStyle = '#23211f'; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 6.3); ctx.fill(); ctx.fillStyle = '#9a958c'; ctx.beginPath(); ctx.arc(x - 1.5, y - 1.5, 2, 0, 6.3); ctx.fill(); }
+            }
+            speckle(3500, 0.22);
+        } else if (kind === 'metal') {
+            const w = s / 3, h = s / 2;
+            for (let c = 0; c < 3; c++) for (let r = 0; r < 2; r++) {   // листы
+                const x = c * w, y = r * h, tone = 0.84 + rnd() * 0.3;
+                ctx.fillStyle = rgb(112, 112, 112, tone); ctx.fillRect(x, y, w, h);
+                for (let rib = x + 24; rib < x + w - 20; rib += 28) { line(rib, y + 14, rib, y + h - 14, 7, 'rgba(0,0,0,0.2)'); line(rib - 4, y + 14, rib - 4, y + h - 14, 3, 'rgba(255,255,255,0.17)'); }
+                ctx.fillStyle = 'rgba(20,18,16,0.85)'; ctx.fillRect(x, y, 4, h); ctx.fillRect(x, y, w, 4);
+                ctx.fillStyle = 'rgba(235,232,225,0.3)'; ctx.fillRect(x + 4, y + 4, 2, h - 4); ctx.fillRect(x + 4, y + 4, w - 4, 2);
+                for (let i = 0; i <= 4; i++) for (const [bx, by] of [[x + 14 + i * (w - 28) / 4, y + 15], [x + 14 + i * (w - 28) / 4, y + h - 13], [x + 13, y + 15 + i * (h - 28) / 4], [x + w - 11, y + 15 + i * (h - 28) / 4]]) {
+                    ctx.fillStyle = '#35322e'; ctx.beginPath(); ctx.arc(bx, by, 5, 0, 6.3); ctx.fill();
+                    ctx.fillStyle = '#b8b4ac'; ctx.beginPath(); ctx.arc(bx - 1.4, by - 1.4, 2.2, 0, 6.3); ctx.fill();
+                }
+            }
+            for (let i = 0; i < 75; i++) {   // ржавчина и потёки
+                const x = rnd() * s, y = rnd() * s;
+                ctx.fillStyle = rgb(135 + rnd() * 40, 68 + rnd() * 25, 28, 1, 0.12 + rnd() * 0.3); ctx.beginPath(); ctx.ellipse(x, y, 3 + rnd() * 20, 2 + rnd() * 12, rnd() * 3, 0, 6.3); ctx.fill();
+                if (i % 3 === 0) line(x, y, x + (rnd() - 0.5) * 3, y + 18 + rnd() * 55, 1.5 + rnd() * 2.5, 'rgba(120,58,22,0.3)');
+            }
+            for (let i = 0; i < 45; i++) { const x = rnd() * s, y = rnd() * s; line(x, y, x + 8 + rnd() * 26, y + (rnd() - 0.5) * 18, 1, 'rgba(225,222,215,0.35)'); }
+            speckle(3000, 0.2);
+        } else {
+            ctx.fillStyle = '#55524c'; ctx.fillRect(0, 0, s, s);   // раствор
+            const rows = 6, h = s / rows;
+            for (let r = 0; r < rows; r++) {
+                const widths = []; let total = 0;
+                while (total < s - 70) { const w = 80 + rnd() * 80; widths.push(w); total += w; }
+                const k = s / total; let x = (r % 2) * 47 + rnd() * 20;
+                for (const raw of widths) {
+                    const w = raw * k, tone = 0.8 + rnd() * 0.38, warm = (rnd() - 0.5) * 12;
+                    const j = () => (rnd() - 0.5) * 7;
+                    const pts = [[4 + j(), 4 + j()], [w / 2, 3 + j()], [w - 4 + j(), 4 + j()], [w - 3 + j(), h / 2], [w - 4 + j(), h - 4 + j()], [w / 2, h - 3 + j()], [4 + j(), h - 4 + j()], [3 + j(), h / 2]];
+                    const spots = Array.from({ length: 22 }, () => [rnd() * w, rnd() * h, 1.5 + rnd() * 6, rnd()]);
+                    for (const dx of [0, -s]) {   // камень на краю продолжается с другой стороны
+                        const bx = (x % s) + dx, by = r * h;
+                        const path = () => { ctx.beginPath(); pts.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](bx + px, by + py)); ctx.closePath(); };
+                        path(); ctx.fillStyle = rgb(136 + warm, 134, 128 - warm, tone); ctx.fill();
+                        ctx.save(); path(); ctx.clip();
+                        for (const [px, py, rad, v] of spots) { ctx.fillStyle = v < 0.5 ? 'rgba(45,42,38,0.22)' : 'rgba(215,212,200,0.2)'; ctx.beginPath(); ctx.arc(bx + px, by + py, rad, 0, 6.3); ctx.fill(); }
+                        line(bx + 3, by + 5, bx + w - 3, by + 5, 5, 'rgba(235,232,222,0.3)'); line(bx + 3, by + h - 5, bx + w - 3, by + h - 5, 7, 'rgba(25,22,18,0.35)');
+                        ctx.restore();
+                    }
+                    x += w;
+                }
+            }
+            speckle(5000, 0.25);
+        }
+    }
+    //</piece-textures>
+
+    const tierMats = {};
+    function tierMaterial(tier) {
+        if (tierMats[tier]) return tierMats[tier];
+        const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+        paintPiece(tier, cv.getContext('2d'), 512);
+        const map = new THREE.CanvasTexture(cv);
+        map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+        return tierMats[tier] = new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.92, flatShading: true });
+    }
+    // раскладывает текстуру по размерам детали в метрах, чтобы доски и камни не растягивались
+    function worldUV(mesh) {
+        const geo = mesh.geometry, pos = geo.attributes && geo.attributes.position, uv = geo.attributes && geo.attributes.uv, nor = geo.attributes && geo.attributes.normal;
+        if (!pos || !uv || !nor || geo.userData.worldUV) return;
+        geo.userData.worldUV = true;
+        for (let i = 0; i < pos.count; i++) {
+            const ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i)), az = Math.abs(nor.getZ(i));
+            const x = pos.getX(i) + mesh.position.x, y = pos.getY(i) + mesh.position.y, z = pos.getZ(i) + mesh.position.z;
+            const [u, v] = ay >= ax && ay >= az ? [x, z] : ax >= az ? [z, y] : [x, y];
+            uv.setXY(i, u / GRID + 0.5, v / GRID);
+        }
+        uv.needsUpdate = true;
+    }
+
     function createPieceGeometryGroup(type, tier, isGhost = false, isOpen = false, lockState = null) {
         const g = new THREE.Group();
         const mat = isGhost
             ? ghostMatValid
-            : new THREE.MeshStandardMaterial({ color: TIERS[tier].color, roughness: 0.88, flatShading: true });
+            : tierMaterial(tier);
 
         if (type === 'foundation') {
             const top = new THREE.Mesh(new THREE.BoxGeometry(GRID, 0.35, GRID), mat); top.position.y = 0.175;
@@ -273,7 +390,8 @@ window.RustBuilding = (function () {
             const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.22), mat); lintel.position.set(0, 2.575, 0);
             g.add(left, right, lintel);
         } else if (type === 'door') {
-            const doorMat = isGhost ? mat : new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.85, flatShading: true });
+            const iron = tier === 'metal';
+            const doorMat = isGhost ? mat : iron ? tierMaterial('metal') : new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.85, flatShading: true });
             const metalMat = isGhost ? mat : new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.6, roughness: 0.4 });
 
             const hinge = new THREE.Group();
@@ -294,6 +412,19 @@ window.RustBuilding = (function () {
             lockGroup.visible = !!lockState;
 
             hinge.add(leaf, knob, knobBack, lockGroup);
+            if (!isGhost) {
+                const seam = new THREE.MeshStandardMaterial({ color: 0x2c180a, roughness: 1 });
+                const add = (w, h, d, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(x, y, z); hinge.add(m); };
+                if (iron) {   // усиление крест-накрест вместо досок и смотровая щель
+                    for (const turn of [1.09, -1.09]) for (const z of [-0.058, 0.058]) { add(1.9, 0.07, 0.014, metalMat, 0.52, 1.0, z); hinge.children[hinge.children.length - 1].rotation.z = turn; }
+                    add(0.36, 0.09, 0.13, metalMat, 0.52, 1.52, 0); add(0.28, 0.03, 0.14, seam, 0.52, 1.52, 0);
+                } else for (let i = 1; i < 5; i++) add(0.012, 2.08, 0.104, seam, i * 0.208, 1.05, 0);
+                for (const y of [0.28, 1.72]) {
+                    add(0.98, 0.1, 0.125, metalMat, 0.5, y, 0);
+                    for (let i = 0; i < 5; i++) add(0.035, 0.035, 0.145, seam, 0.12 + i * 0.2, y, 0);
+                    add(0.09, 0.2, 0.135, metalMat, 0.02, y, 0);
+                }
+            }
             if (isOpen) hinge.rotation.y = Math.PI / 2.1;
 
             g.userData.hinge = hinge;
@@ -319,6 +450,13 @@ window.RustBuilding = (function () {
             g.userData.lockGroup = lockGroup;
             g.userData.lockLed = lockLed;
             g.add(body, lid, strap1, strap2, lockGroup);
+            if (!isGhost) {
+                const seam = new THREE.MeshStandardMaterial({ color: 0x3a2210, roughness: 1 });
+                const add = (w, h, d, material, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(x, y, z); g.add(m); };
+                for (const y of [0.22, 0.44]) add(1.352, 0.014, 0.724, seam, 0, y, 0);
+                for (const x of [-0.66, 0.66]) for (const z of [-0.345, 0.345]) add(0.07, 0.66, 0.07, bandMat, x, 0.33, z);
+                add(0.18, 0.13, 0.02, bandMat, 0, 0.54, 0.368);
+            }
         } else if (type === 'workbench') {
             const make = (color, metalness = 0) => isGhost ? mat : new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness, flatShading: true });
             const wood = make(0x80582f), dark = make(0x4e351c), steel = make(0x6d747a, 0.6), red = make(0x9c3a28);
@@ -355,6 +493,7 @@ window.RustBuilding = (function () {
             g.add(body, led);
         }
 
+        if (!isGhost) g.traverse(c => { if (c.isMesh && c.material === mat) worldUV(c); });
         return g;
     }
 
@@ -568,7 +707,14 @@ window.RustBuilding = (function () {
 
         // дороги, РТ, деревья, камни и прочие предметы
         let blockReason = null;
-        if (targetType !== 'codelock' && targetType !== 'door' && blockFn) {
+        // печку и верстак нельзя ставить в воду и на крутой склон
+        if ((targetType === 'furnace' || targetType === 'workbench') && !spot.base) {
+            const h = getTerrainHeightFn;
+            if (y < 0.3) blockReason = 'В воде не поставить';
+            else if (Math.abs(h(x + 0.6, z) - h(x - 0.6, z)) + Math.abs(h(x, z + 0.6) - h(x, z - 0.6)) > 0.9) blockReason = 'Слишком крутой склон';
+            if (blockReason) valid = false;
+        }
+        if (!blockReason && targetType !== 'codelock' && targetType !== 'door' && blockFn) {
             blockReason = blockFn({ x, y, z, height: isFoundationType(targetType) ? 2.2 : WALL_TYPES.includes(targetType) ? wallHeight(targetType) : 1, distance: footprint(targetType, x, z, rotY) });
             if (blockReason) valid = false;
         }
@@ -591,6 +737,7 @@ window.RustBuilding = (function () {
         if (activeGhostKey !== targetType) rebuildGhostMesh(targetType);
 
         currentPreview = computePlacement(targetType, yaw, !!deployType);
+        currentPreview.item = heldItemName;
         ghostGroup.visible = true;
         ghostGroup.position.set(currentPreview.x, currentPreview.y, currentPreview.z);
         ghostGroup.rotation.y = currentPreview.rotY;
@@ -681,7 +828,7 @@ window.RustBuilding = (function () {
         const data = {
             id: 'bld_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
             type: targetType,
-            tier: isStructural ? 'twig' : 'wood',
+            tier: isStructural ? 'twig' : currentPreview.item === 'Железная дверь' ? 'metal' : 'wood',
             x: currentPreview.x, y: currentPreview.y, z: currentPreview.z,
             rotY: currentPreview.rotY, isOpen: false, lock: null
         };
@@ -707,11 +854,12 @@ window.RustBuilding = (function () {
         if (!p) return;
         if (targetTier === 'wood' && getResFn('Дерево') >= 100) consumeResFn('Дерево', 100);
         else if (targetTier === 'stone' && getResFn('Камень') >= 150) consumeResFn('Камень', 150);
+        else if (targetTier === 'metal' && getResFn('Металл') >= 100) consumeResFn('Металл', 100);
         else { if (showToastFn) showToastFn('Недостаточно ресурсов!', '#ce422b'); return; }
 
         applyTierVisuals(buildId, targetTier);
-        if (playSoundFn) playSoundFn('gather');
-        if (window.RustVFX) RustVFX.spawnGatherHit(new THREE.Vector3(p.x, p.y + 1.0, p.z), targetTier === 'stone' ? 'stone' : 'tree', true);
+        if (playSoundFn) playSoundFn(targetTier === 'metal' ? 'barrel' : 'gather');
+        if (window.RustVFX) RustVFX.spawnGatherHit(new THREE.Vector3(p.x, p.y + 1.0, p.z), targetTier === 'stone' || targetTier === 'metal' ? 'stone' : 'tree', true);
         if (broadcastFn) broadcastFn({ type: 'build_upgrade', buildId, tier: targetTier });
     }
 
@@ -720,7 +868,7 @@ window.RustBuilding = (function () {
         if (!p) return;
         p.tier = tier;
         p.hp = TIERS[tier].hp;
-        const mat = new THREE.MeshStandardMaterial({ color: TIERS[tier].color, roughness: 0.88, flatShading: true });
+        const mat = tierMaterial(tier);
         p.mesh.traverse(c => { if (c.isMesh && c.parent !== p.outlineMesh) c.material = mat; });
     }
 
@@ -912,6 +1060,7 @@ window.RustBuilding = (function () {
         openWheel, closeWheelAndApply, isWheelOpen, isPinOpen,
         getMaxHp: tier => TIERS[tier || 'wood'].hp,
         getBlockReason: () => currentPreview?.blockReason || null,
+        getPreview: () => currentPreview,
         spawnPiece, applyTierVisuals, setDoorState, setFurnaceLitVisuals, applyLockState, demolishPiece,
         interactWithPiece, resolveCollisions, clearAll,
         getPieces: () => pieces,
