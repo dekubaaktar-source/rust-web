@@ -707,6 +707,127 @@
             }
         }
 
+        //<icons>
+        // свои значки предметов: всё нарисовано фигурами на поле 64×64, приглушённые цвета, тёмный контур, свет сверху слева
+        const ICONS = (() => {
+            const INK = '#17130f';
+            const wood = '#85603c', woodD = '#5a3f27', woodL = '#a8825a', steel = '#8f9598', steelD = '#575d61', steelL = '#c3c8ca', iron = '#716b64', ironD = '#46423d', ironL = '#9a938a';
+            const stone = '#8b8880', stoneD = '#5c5a55', stoneL = '#aeaba2', rust = '#8e5632', cloth = '#b3a68a', clothD = '#857a63', leather = '#7d5a3a', leatherD = '#533a25';
+            const olive = '#636a45', oliveD = '#41472d', oliveL = '#858c62', hazmat = '#b09a3c', hazmatD = '#786829', brass = '#b18f4a', brassD = '#7a602f';
+            const P = (d, fill, w = 1.6) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`;
+            const F = (d, fill, a = 1) => `<path d="${d}" fill="${fill}" opacity="${a}"/>`;
+            const L = (d, color, w = 1.4, a = 1) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`;
+            const C = (x, y, r, fill, w = 1.2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${INK}" stroke-width="${w}"/>`;
+            const stick = (x1, y1, x2, y2, w = 5, color = wood) => L(`M${x1} ${y1} L${x2} ${y2}`, INK, w + 3) + L(`M${x1} ${y1} L${x2} ${y2}`, color, w) + L(`M${x1 - 0.8} ${y1 - 0.8} L${x2 - 0.8} ${y2 - 0.8}`, '#fff', 1.1, 0.22);
+            const wrap = (x, y, n = 4, color = cloth) => Array.from({ length: n }, (_, i) => L(`M${x + i * 2.6 - 3.5} ${y - i * 3.2 - 1.5} l7 5`, color, 2.2)).join('');
+            const tilt = (deg, body) => `<g transform="rotate(${deg} 32 32)">${body}</g>`;
+            const rock = P('M10 40 L15 24 L29 14 L46 17 L56 31 L52 47 L35 54 L18 51 Z', stone) + F('M15 24 L29 14 L46 17 L38 27 L23 29 Z', stoneL) + F('M38 27 L56 31 L52 47 L35 54 L34 40 Z', stoneD) + L('M23 29 L34 40 L18 51 M34 40 L38 27', INK, 1, 0.45) + L('M20 38 l5 3 M42 36 l6 5', '#fff', 1, 0.25);
+            const chunk = (ore, oreL) => P('M8 42 L14 23 L30 13 L48 18 L57 34 L50 51 L27 55 L13 50 Z', '#5f5c57') + F('M14 23 L30 13 L48 18 L36 28 L22 28 Z', '#807c75') + F('M36 28 L57 34 L50 51 L27 55 L34 42 Z', '#413f3b') +
+                ['M19 33 l9-4 5 6-6 6-7-2z', 'M39 22 l8 2 1 6-8 2-4-5z', 'M36 41 l10-3 3 8-8 4-6-3z', 'M16 45 l6-2 3 5-6 2z'].map(d => P(d, ore, 1)).join('') + L('M21 33 l7-3 M40 23 l6 2 M38 41 l8-2', oreL, 1.6);
+            // рудный камень: те же косые плиты, что и у залежей в мире
+            const slabs = (base, light, dark, streak) => P('M5 41 L10 26 L20 19 L27 21 L33 12 L40 14 L46 13 L50 21 L56 23 L61 34 L57 45 L47 49 L38 54 L24 52 L11 50 Z', base) +
+                F('M10 26 L20 19 L25 24 L18 40 L5 41 Z', light, 0.85) + F('M5 41 L18 40 L24 52 L11 50 Z', dark) +
+                ['M18 49 L27 22 L33 19 L33 27 L26 52 Z', 'M28 52 L34 15 L40 14 L41 22 L36 54 Z', 'M39 51 L44 17 L50 21 L49 28 L45 49 Z'].map(d => P(d, base, 1.3)).join('') +
+                F('M27 22 L33 19 L24 50 L19 49 Z', light, 0.8) + F('M34 15 L40 14 L33 52 L29 51 Z', light, 0.8) + F('M44 17 L50 21 L43 49 L40 49 Z', light, 0.7) +
+                F('M50 24 L56 23 L61 34 L57 45 L47 48 Z', dark, 0.8) + (streak ? L('M30 27 L26 40 M38 22 L37 33 L34 43 M47 29 L44 41 M13 31 L17 36 M53 31 L55 39', streak, 1.7, 0.95) : L('M30 30 L27 41 M38 24 L36 38 M13 32 L16 37', dark, 1, 0.7));
+            const pile = (base, light, dark) => P('M6 50 Q14 40 22 36 Q29 24 35 25 Q42 28 47 38 Q55 43 59 50 Q33 58 6 50 Z', base) + F('M22 36 Q29 24 35 25 Q33 36 24 44 Q16 48 10 49 Q15 41 22 36 Z', light, 0.8) + F('M47 38 Q55 43 59 50 Q46 55 34 54 Q46 48 47 38 Z', dark, 0.8) +
+                [[18, 47], [27, 40], [34, 33], [40, 45], [47, 49], [29, 50], [37, 52], [22, 52], [43, 39]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="2.4" height="2" fill="${i % 2 ? light : dark}"/>`).join('');
+            const round = (x, y) => P(`M${x} ${y + 30} V${y + 11} Q${x + 1} ${y + 2} ${x + 5} ${y} Q${x + 9} ${y + 2} ${x + 10} ${y + 11} V${y + 30} Z`, brass) + F(`M${x} ${y + 11} Q${x + 1} ${y + 2} ${x + 5} ${y} Q${x + 9} ${y + 2} ${x + 10} ${y + 11} Z`, '#9a6a48') + L(`M${x + 3} ${y + 13} V${y + 27}`, '#fff', 1.6, 0.35) + L(`M${x} ${y + 11} H${x + 10} M${x} ${y + 26} H${x + 10}`, INK, 1.2);
+            const plate = (x, y, r = 1.6) => C(x, y, r, steelL, 0.8);
+
+            // ── инструменты ──
+            const haft = stick(17, 56, 42, 16, 5.2) + wrap(20, 52, 4, leather);
+            const stonePick = haft + P('M10 21 Q24 5 43 11 Q53 16 58 31 L48 24 L41 23 L35 19 Q23 15 10 21 Z', stone) + L('M17 17 Q28 9 41 13', stoneL, 2) + L('M35 12 l9 13 M44 14 l-11 9', cloth, 2.4);
+            const ironPick = haft + P('M6 27 Q20 6 41 11 L55 17 L59 23 L52 27 L44 21 L36 20 Q20 15 6 27 Z', steel) + L('M13 20 Q26 9 40 13 L54 19', steelL, 2) + P('M35 9 L48 15 L42 26 L31 19 Z', ironD) + plate(39, 15) + plate(41, 20);
+            const stoneAxe = haft + P('M33 15 L47 7 Q60 13 57 30 Q48 31 43 25 L34 25 Z', stone) + F('M47 7 Q60 13 57 30 Q53 18 45 12 Z', stoneL) + L('M31 18 l15 9 M35 13 l12 16', cloth, 2.4);
+            const ironAxe = haft + P('M32 15 L46 8 Q61 12 59 34 Q50 31 45 24 L34 26 Z', steel) + F('M46 8 Q61 12 59 34 Q55 17 45 12 Z', steelL) + P('M31 14 L41 20 L36 28 L27 21 Z', ironD) + plate(34, 20) + F('M47 20 l5 4 -4 2z', rust, 0.8);
+
+            // ── стволы (смотрят вправо, чуть приподняты) ──
+            const gunTilt = body => tilt(-22, body);
+            const mag = (d, fill = ironD) => P(d, fill) + L('M29 40 l9 -1 M29 45 l9 -1', '#fff', 1, 0.18);
+            const trigger = x => L(`M${x} 35 q1 8 8 4`, INK, 2);
+
+            const helmet = (a, b, c) => P('M12 40 Q11 13 32 12 Q53 13 52 40 L46 40 L45 33 L19 33 L18 40 Z', a) + F('M16 28 Q18 15 32 15 Q23 20 21 31 Z', c, 0.8) + F('M40 16 Q52 22 52 40 L46 40 L45 33 Q46 22 40 16 Z', b, 0.7);
+            const torso = (a, b) => P('M20 11 L27 9 Q32 15 37 9 L44 11 L57 21 L51 31 L45 27 V55 H19 V27 L13 31 L7 21 Z', a) + F('M37 12 L44 11 L57 21 L51 31 L45 27 V55 H37 Z', b, 0.55);
+            const vest = (a, b) => P('M18 10 H26 Q27 19 32 20 Q37 19 38 10 H46 L48 24 L52 28 V54 H12 V28 L16 24 Z', a) + F('M38 10 H46 L48 24 L52 28 V54 H38 Z', b, 0.5);
+            const legs = (a, b) => P('M18 9 H46 L50 56 H37 L32 27 L27 56 H14 Z', a) + F('M36 9 H46 L50 56 H37 L32 27 Z', b, 0.55) + P('M18 9 H46 L46.5 16 H17.5 Z', b);
+            const boot = (a, b, sole) => P('M22 9 H39 V33 Q42 39 54 41 Q59 43 58 51 H21 L19 33 Z', a) + F('M32 9 H39 V33 Q42 39 54 41 Q40 45 33 40 Z', b, 0.55) + P('M19 49 H58 V56 H20 Z', sole);
+            const laces = color => L('M30 16 l8 3 M30 22 l8 3 M30 28 l8 3 M38 16 l-8 3 M38 22 l-8 3', color, 1.6);
+            const crate = P('M7 25 L32 15 L57 25 L32 35 Z', woodL) + P('M7 25 L32 35 V56 L7 46 Z', wood) + P('M32 35 L57 25 V46 L32 56 Z', woodD) + L('M7 32 L32 42 L57 32 M7 39 L32 49 L57 39', INK, 1, 0.55) + L('M14 28 V49 M50 28 V49', ironD, 3.4) + L('M20 20 L45 30', ironD, 3) + P('M28 37 H36 V46 H28 Z', brass, 1.2) + C(32, 41, 1.4, INK, 0);
+            const door = (a, b) => P('M16 6 H48 V58 H16 Z', a) + F('M40 6 H48 V58 H40 Z', b, 0.5);
+
+            return {
+                'Булыжник': P('M13 41 Q10 26 23 18 L39 14 Q54 20 53 35 Q51 50 36 52 L21 50 Z', stone) + F('M23 18 L39 14 Q50 18 52 27 Q36 22 20 31 Q17 23 23 18 Z', stoneL) + F('M53 35 Q51 50 36 52 L21 50 Q40 46 53 35 Z', stoneD) + L('M26 34 l7 5 -2 7 M39 25 l5 8', INK, 1.2, 0.55),
+                'Камень': slabs('#a9aaa6', '#dcddd9', '#73746f'),
+                'Дерево': P('M12 22 L45 12 Q56 12 56 21 L23 33 Z', woodD) + P('M13 22 Q23 20 23 33 Q23 45 13 44 Q5 42 6 32 Q6 23 13 22 Z', '#c19a6b') + P('M23 33 L56 21 Q57 31 49 34 L22 45 Q24 40 23 33 Z', woodD) + L('M14 27 q5 1 5 7 t-5 6 q-4-1-4-7 t4-6 M14 31 q2 1 2 3 t-2 3', woodD, 1) +
+                    P('M22 43 L51 33 Q60 34 59 42 L31 54 Z', wood) + P('M23 43 Q32 42 32 50 Q32 57 23 56 Q16 54 17 49 Q18 44 23 43 Z', '#c19a6b') + L('M23 47 q4 0 4 4 t-4 3', woodD, 1) + L('M27 27 L49 19 M29 31 L40 27 M36 47 L54 39', woodL, 1.3, 0.8),
+                'Металл': P('M7 36 L22 25 L52 25 L40 37 Z', steelL) + P('M7 36 L40 37 V48 L7 47 Z', steel) + P('M40 37 L52 25 L52 36 L40 48 Z', steelD) + P('M17 24 L30 15 L58 15 L48 25 Z', ironL) + P('M48 25 L58 15 V24 L48 34 Z', ironD) + L('M12 41 h16 M24 28 h18', '#fff', 1.2, 0.4) + F('M14 44 l8-1 -3 4z M40 20 l9-2 -4 5z', rust, 0.85),
+                'Железная руда': slabs('#55443a', '#7d675a', '#2f2520', '#a4603a'),
+                'Серная руда': slabs('#54544c', '#7a7a6e', '#31322d', '#b3a63c'),
+                'Сера': pile('#b8a038', '#d9c462', '#7f6e24'),
+                'Порох': pile('#4b4a48', '#77746e', '#262524'),
+                'Уголь': P('M8 44 L14 31 L26 28 L33 38 L27 52 L13 53 Z', '#33312f') + P('M28 24 L40 14 L52 21 L53 36 L39 40 L30 34 Z', '#3d3a37') + P('M33 40 L48 37 L58 47 L50 56 L35 54 Z', '#2a2826') + L('M15 33 l10-3 M31 24 l9-7 12 6 M37 42 l11-3', '#8b857c', 1.6),
+                'Ткань': P('M10 21 L44 12 L56 22 L22 32 Z', cloth) + P('M22 32 L56 22 V42 L22 54 Z', clothD) + P('M10 21 L22 32 V54 L10 42 Z', '#9c9076') + L('M23 39 L55 29 M23 46 L55 35', INK, 1, 0.45) + L('M17 21 L44 14 M20 25 L47 17 M24 29 L51 20', '#fff', 0.8, 0.3) + L('M33 29 V51', leatherD, 3),
+                'Скрап': P('M30 7 h8 l1 6 5 2 5-4 6 6-4 5 2 5 6 1 v8 l-6 1-2 5 4 5-6 6-5-4-5 2-1 6 h-8 l-1-6-3-1 z', iron) + C(34, 32, 7, '#2b2723') + P('M7 33 L25 24 L32 39 L26 52 L11 49 L15 42 Z', rust) + L('M10 34 L24 27', '#c48a5c', 1.4) + plate(18, 42) + plate(24, 33) + stick(8, 57, 22, 50, 2.6, steel),
+
+                'Каменный топор': stoneAxe, 'Топор': stoneAxe, 'Железный топор': ironAxe, 'Каменная кирка': stonePick, 'Железная кирка': ironPick,
+                'Мачете': stick(10, 56, 21, 44, 6, leatherD) + wrap(12, 53, 3, '#2d2118') + P('M18 42 L41 14 Q49 6 57 7 Q60 18 50 27 L25 49 Z', steel) + F('M25 49 L50 27 Q58 19 57 10 L47 22 L22 45 Z', steelL) + L('M24 40 L43 18', steelD, 1.6) + P('M15 40 L29 52 L26 55 L12 43 Z', ironD) + F('M33 33 l6-2 -3 6z', rust, 0.8),
+                'Киянка': stick(19, 57, 38, 24, 5.4) + wrap(22, 53, 3, leather) + P('M18 18 L27 8 L56 25 L48 37 Z', woodL) + F('M45 18 L56 25 L48 37 L39 32 Z', woodD, 0.6) + L('M24 12 L53 29', INK, 1, 0.4) + L('M28 11 L20 21 M49 22 L42 33', ironD, 3.6),
+                'Факел': stick(22, 58, 36, 28, 5.6, woodD) + P('M28 25 L43 31 L39 40 L25 34 Z', clothD) + L('M29 28 l12 7 M27 32 l12 6', leatherD, 1.6) + P('M31 27 Q22 18 31 11 Q31 17 36 18 Q34 8 45 4 Q43 13 50 19 Q55 29 44 31 Z', '#b8561f') + F('M36 28 Q31 21 37 17 Q38 22 42 21 Q42 15 45 13 Q45 20 48 24 Q49 29 43 29 Z', '#dd9434'),
+                'Лук': L('M18 6 Q47 12 45 32 Q47 52 18 58', INK, 8) + L('M18 6 Q47 12 45 32 Q47 52 18 58', wood, 5) + L('M19 7 Q42 13 43 28', woodL, 1.3) + L('M18 6 L18 58', '#d8d0bc', 1.4) + L('M44 26 V39', leather, 7) + L('M41 28 l7 2 M41 32 l7 2 M41 36 l7 2', cloth, 1.4) + L('M20 11 l7-3 M20 53 l7 3', cloth, 2.6),
+                'Стрела': stick(14, 50, 47, 17, 2.8, woodL) + P('M43 12 L60 4 L52 21 L48 16 Z', stone) + F('M43 12 L60 4 L48 16 Z', stoneL) + P('M18 40 L8 41 L4 51 L13 49 Z', '#a9483a') + P('M24 46 L23 56 L13 60 L15 51 Z', '#8c3a30') + L('M43 18 l3 3 M41 20 l3 3', leatherD, 1.8),
+
+                'Револьвер': tilt(-18, P('M10 33 L24 32 L22 41 L17 57 L6 54 L11 40 Z', wood) + L('M12 43 L10 52 M17 43 L14 53', woodD, 1.2) + P('M20 20 H59 V28 H38 V35 H20 Z', steel) + P('M54 16 H57 V20 H54 Z', ironD, 1.2) + L('M38 22 H57', steelL, 1.6) + P('M24 21 H38 V35 H24 Z', steelD) + L('M25 25 H37 M25 30 H37', INK, 1.3) + P('M17 20 L22 14 L25 21 Z', ironD) + trigger(24)),
+                'SMG': gunTilt(P('M3 25 L13 25 V29 H7 V39 H3 Z', steelD) + P('M12 23 H48 V35 H12 Z', steel) + P('M48 26 H61 V31 H48 Z', ironD) + L('M14 26 H45', steelL, 1.6) + P('M16 35 H25 L21 50 H13 Z', leatherD) + P('M30 35 H39 L37 57 H29 Z', ironD) + trigger(24) + L('M42 29 h4 M42 32 h4', INK, 1.4) + P('M40 18 H44 V23 H40 Z', ironD, 1.2)),
+                'АК': gunTilt(P('M2 29 L18 26 V35 L4 43 Z', rust) + L('M5 32 L16 29', '#bd8153', 1.6) + P('M17 25 H39 V35 H17 Z', steelD) + P('M39 26 H51 V35 H39 Z', rust) + L('M40 29 H50', '#bd8153', 1.6) + P('M51 28 H63 V32 H51 Z', ironD) + P('M57 21 H60 V28 H57 Z', ironD, 1.2) + L('M19 28 H37', steelL, 1.6) + P('M20 35 H26 L22 48 H16 Z', woodD) + mag('M29 35 H38 Q39 46 48 54 L40 58 Q29 49 29 35 Z') + trigger(23)),
+                'М16': gunTilt(P('M2 25 H19 V35 L5 41 H2 Z', '#4a4e52') + P('M18 25 H39 V35 H18 Z', steelD) + P('M39 26 H52 V34 H39 Z', '#44484b') + L('M42 27 v6 M45 27 v6 M48 27 v6', INK, 1.2) + P('M52 28.5 H63 V31.5 H52 Z', ironD) + P('M55 22 H58 L59 28 H54 Z', ironD, 1.2) + P('M20 25 V18 H36 V25 H33 V22 H23 V25 Z', '#3c4043', 1.2) + L('M20 28 H37', steelL, 1.4) + P('M21 35 H27 L23 48 H17 Z', '#34373a') + mag('M30 35 H39 L42 53 H34 Z') + trigger(24)),
+                'Дробовик': gunTilt(P('M2 31 L20 25 V35 L5 47 Z', wood) + L('M6 35 L18 29', woodL, 1.6) + P('M19 23 H29 V37 H19 Z', steel) + P('M29 24 H62 V29 H29 Z', steelD) + P('M29 30 H62 V35 H29 Z', iron) + L('M31 25.5 H60 M31 31.5 H60', steelL, 1.2) + P('M32 35 H49 L47 40 H33 Z', woodD) + P('M20 23 L22 18 L26 23 Z', ironD, 1.2) + trigger(22)),
+                'Патрон': round(11, 18) + round(27, 11) + round(43, 20),
+                'Сачель': tilt(-8, P('M9 26 Q32 21 55 26 L56 50 Q32 56 8 50 Z', '#7b6a48') + F('M40 24 L55 26 L56 50 L40 53 Z', '#574a31', 0.7) + P('M9 26 Q32 21 55 26 L52 36 Q32 41 12 36 Z', '#8f7c56') + L('M20 24 V53 M44 24 V53', leatherD, 4.2) + L('M13 45 Q32 50 52 45', cloth, 1, 0.8) + P('M17 34 h6 v6 h-6z M41 34 h6 v6 h-6z', brass, 1) + L('M32 25 Q28 14 37 12 Q45 11 44 6', INK, 3.4) + L('M32 25 Q28 14 37 12 Q45 11 44 6', cloth, 1.8) + C(44, 6, 2.4, '#d27a2c', 0.8)),
+                'Шприц': tilt(-45, P('M4 31 H15 V33 H4 Z', steelL, 1) + P('M15 28 H19 V36 H15 Z', steelD) + P('M19 25 H46 V39 H19 Z', '#c9d2d0') + F('M20 31 H45 V38 H20 Z', '#a8453c') + L('M25 26 v5 M31 26 v5 M37 26 v5', INK, 1) + L('M21 28 H44', '#fff', 1.8, 0.6) + P('M46 20 H50 V44 H46 Z', steelD) + P('M50 29 H58 V35 H50 Z', steel) + P('M58 23 H61 V41 H58 Z', steelD)),
+                'Бинт': P('M13 22 Q14 13 30 13 Q46 14 46 22 V42 Q45 51 30 51 Q14 50 13 42 Z', '#c4bba6') + `<ellipse cx="29.5" cy="22" rx="16.5" ry="9" fill="#ddd5c2" stroke="${INK}" stroke-width="1.4"/>` + L('M20 22 q2-5 10-5 t10 5 -9 4 -6-3 5-3 4 2', clothD, 1.2) + P('M45 34 Q54 36 58 47 L50 55 Q48 45 42 44 Z', '#cfc6b1') + L('M15 32 Q30 39 45 31 M15 41 Q30 48 45 40', clothD, 1.1) + F('M33 35 l7-2 2 6 -7 3z', '#8f3a30', 0.75),
+
+                'План постройки': P('M12 15 L48 9 L53 47 L17 54 Z', '#44688a') + L('M20 24 L43 20 M21 31 L45 27 M23 39 L46 35 M24 45 L47 41 M26 19 L30 49 M37 18 L41 46', '#a9c2d6', 0.8, 0.55) + L('M23 40 V28 L33 20 L42 25 L44 37 Z M30 39 L29 31 L35 30 L36 38', '#e4edf3', 1.6) + P('M9 13 Q14 8 17 14 L22 53 Q18 59 14 55 Z', '#32506d') + stick(44, 55, 58, 30, 2.6, brass),
+                'Деревянная дверь': door(wood, woodD) + L('M24 7 V57 M32 7 V57 M40 7 V57', INK, 1.1, 0.6) + L('M20 9 V55 M29 12 V40', woodL, 1.2, 0.6) + P('M14 14 H46 V19 H14 Z M14 45 H46 V50 H14 Z', ironD, 1.2) + plate(19, 16.5, 1.3) + plate(19, 47.5, 1.3) + C(42, 33, 2.6, brass),
+                'Железная дверь': door(iron, ironD) + L('M19 20 L45 44 M45 20 L19 44', ironD, 4) + P('M16 11 H48 V17 H16 Z M16 47 H48 V53 H16 Z', ironL, 1.2) + [20, 28, 36, 44].map(x => plate(x, 14, 1.4) + plate(x, 50, 1.4)).join('') + P('M24 22 H40 V28 H24 Z', '#211d19') + L('M28 22 v6 M32 22 v6 M36 22 v6', ironL, 1.4) + C(42, 35, 2.8, brass) + F('M18 36 q6 2 4 9 -5-1-4-9z', rust, 0.85),
+                'Большой сундук': crate,
+                'Кодовый замок': L('M22 29 V19 Q22 9 32 9 Q42 9 42 19 V29', INK, 8) + L('M22 29 V19 Q22 9 32 9 Q42 9 42 19 V29', steel, 4.6) + P('M13 27 H51 V56 H13 Z', ironD) + P('M16 30 H48 V53 H16 Z', iron, 1) + P('M20 33 H44 V39 H20 Z', '#1d2a1c', 1) + L('M24 36 h3 M31 36 h3 M38 36 h3', '#8fbf6a', 2) + [23, 32, 41].map(x => `<rect x="${x - 2.8}" y="42" width="5.6" height="4" fill="${steelL}"/><rect x="${x - 2.8}" y="47.5" width="5.6" height="4" fill="${steel}"/>`).join(''),
+                'Верстак': P('M6 27 L20 19 H58 L46 29 Z', woodL) + P('M6 27 L46 29 V35 L6 33 Z', wood) + P('M46 29 L58 19 V25 L46 35 Z', woodD) + stick(11, 35, 11, 55, 3.6, woodD) + stick(42, 37, 42, 57, 3.6, woodD) + stick(55, 27, 55, 47, 3, woodD) + L('M11 48 L42 50', woodD, 3) + P('M18 22 h12 v-7 h-12z', '#8b3d2e') + L('M21 15 q3-5 6 0', ironD, 2) + P('M36 22 h14 l2 3 h-18z', steel, 1.2) + stick(34, 18, 46, 10, 2.2, wood) + P('M43 6 l8 4 -3 5 -8-4z', ironD, 1.2),
+                'Печка': P('M14 55 L17 24 Q19 15 26 14 H40 Q48 15 49 24 L52 55 Z', stone) + F('M40 14 Q48 15 49 24 L52 55 H42 Z', stoneD, 0.8) + L('M17 28 H49 M16 39 H50 M15 49 H51 M28 16 V28 M39 28 V39 M24 39 V49 M42 49 V55', INK, 1, 0.55) + P('M24 54 V42 Q24 34 33 34 Q42 34 42 42 V54 Z', '#211c18') + F('M27 53 Q26 46 31 41 Q31 46 34 45 Q34 41 37 39 Q40 46 39 53 Z', '#b8561f') + F('M30 53 Q30 49 33 46 Q36 49 36 53 Z', '#dd9434') + P('M27 6 H38 V14 H27 Z', stoneD) + L('M20 25 Q22 18 27 17', stoneL, 2),
+
+                'Тканевая повязка': P('M13 36 Q12 15 32 14 Q52 15 51 36 Q32 29 13 36 Z', cloth) + P('M13 36 Q32 29 51 36 L50 44 Q32 37 14 44 Z', clothD) + P('M48 38 L60 46 L54 49 L58 56 L46 46 Z', clothD) + L('M20 22 Q31 27 46 21 M17 29 Q30 33 48 27', clothD, 1.4) + L('M18 24 Q22 17 30 16', '#fff', 1.6, 0.35),
+                'Тканевая рубаха': torso(cloth, clothD) + L('M32 15 V32', INK, 1.2, 0.7) + L('M29 19 l6 4 M29 25 l6 4', leatherD, 1.4) + L('M19 49 H45', clothD, 2) + F('M22 36 h8 v8 h-8z', clothD, 0.8),
+                'Тканевые штаны': legs(cloth, clothD) + L('M22 18 V30 M43 18 V30', clothD, 1.4) + P('M17 39 h8 v8 h-8z', clothD, 1) + L('M28 13 q4 6 8 0', leatherD, 1.8),
+                'Тканевые обмотки': boot(cloth, clothD, leatherD) + L('M22 15 L39 22 M21 23 L39 31 M21 31 L40 38 M39 15 L22 22 M39 24 L22 32 M34 38 L40 49 M46 40 L38 49', clothD, 2.2),
+                'Кожаная шапка': P('M15 38 Q14 16 32 15 Q50 16 49 38 Z', leather) + F('M38 18 Q50 23 49 38 H40 Q43 27 38 18 Z', leatherD, 0.8) + P('M12 36 Q32 31 52 36 L51 45 Q32 40 13 45 Z', leatherD) + P('M14 42 L11 55 L20 52 L22 42 Z M50 42 L53 55 L44 52 L42 42 Z', leather) + L('M32 16 V33', INK, 1, 0.55) + L('M17 40 Q32 35 47 40', cloth, 1, 0.9),
+                'Кожаная куртка': torso(leather, leatherD) + P('M27 9 L32 22 L37 9 L40 12 L35 26 L32 22 L29 26 L24 12 Z', leatherD, 1.2) + L('M32 23 V54', INK, 1.6) + L('M30 28 v24', brass, 0.9) + P('M22 38 h7 v2 h-7z M35 38 h7 v2 h-7z', INK, 0) + L('M21 18 L19 27 M22 50 H29 M35 50 H42', cloth, 0.9, 0.7),
+                'Кожаные штаны': legs(leather, leatherD) + L('M24 18 L20 53 M41 18 L45 53', cloth, 0.9, 0.7) + P('M18 36 L28 36 L26 45 L18 45 Z M36 36 L46 36 L46 45 L38 45 Z', leatherD, 1.1) + C(32, 12.5, 2, brass, 0.8),
+                'Кожаные ботинки': boot(leather, leatherD, '#2c241c') + P('M21 9 H40 V15 H21 Z', leatherD) + laces(cloth) + L('M42 42 Q48 41 53 44', cloth, 0.9, 0.8),
+                'Хазмат костюм': P('M21 24 L43 24 L55 33 L50 43 L45 39 L47 59 H35 L32 47 L29 59 H17 L19 39 L14 43 L9 33 Z', hazmat) + F('M36 24 L43 24 L55 33 L50 43 L45 39 L47 59 H35 L32 47 Z', hazmatD, 0.6) + P('M20 15 Q20 4 32 4 Q44 4 44 15 V24 Q32 30 20 24 Z', hazmat) + P('M24 10 H40 Q42 17 37 19 H27 Q22 17 24 10 Z', '#232a2d') + L('M26 12 H33', '#9fb6bd', 1.6, 0.8) + C(32, 23, 4, ironD) + L('M30 23 h4', steelL, 1) + L('M19 40 H45', INK, 3.4) + L('M32 29 V39', INK, 1, 0.6),
+                'Железный шлем': helmet(iron, ironD, ironL) + P('M19 31 H45 V37 H36 V50 H28 V37 H19 Z', ironD) + P('M29 12 H35 V31 H29 Z', ironL, 1.2) + [16, 23, 41, 48].map(x => plate(x, 31, 1.4)).join('') + L('M22 34 H27 M37 34 H42', '#0c0a08', 2.4) + F('M44 20 q6 4 4 11 -5-3-4-11z', rust, 0.9),
+                'Железный нагрудник': vest(iron, ironD) + P('M20 25 H44 L42 44 L32 49 L22 44 Z', ironL, 1.3) + L('M32 25 V48', INK, 1.1) + L('M13 30 L21 27 M51 30 L43 27', leatherD, 4) + [[23, 28], [41, 28], [25, 42], [39, 42], [16, 50], [48, 50]].map(([x, y]) => plate(x, y)).join('') + F('M36 33 q6 3 3 10 -5-2-3-10z M15 44 l7 2 -5 5z', rust, 0.85),
+                'Железные поножи': P('M14 10 H29 L28 55 H16 Z', iron) + P('M35 10 H50 L48 55 H36 Z', ironD) + P('M13 27 L22 22 L30 27 L28 38 H15 Z M34 27 L42 22 L51 27 L49 38 H36 Z', ironL, 1.3) + L('M15 15 H28 M36 15 H49 M16 49 H28 M36 49 H48', leatherD, 3.4) + [21.5, 42.5].map(x => plate(x, 30) + plate(x, 43, 1.3)).join(''),
+                'Железные ботинки': boot(iron, ironD, '#2b2824') + P('M20 16 H41 V22 H20 Z M20 28 H41 V34 H20 Z', ironL, 1.2) + P('M42 40 Q58 41 58 50 H42 Z', ironL, 1.2) + [24, 36].map(x => plate(x, 19, 1.3) + plate(x, 31, 1.3)).join('') + plate(48, 46, 1.4),
+                'Военная каска': P('M9 40 Q10 14 32 13 Q54 14 55 40 L50 43 Q32 36 14 43 Z', olive) + F('M13 31 Q17 16 32 16 Q22 21 19 32 Z', oliveL, 0.8) + P('M14 41 Q32 34 50 41 L49 45 Q32 39 15 45 Z', oliveD) + L('M17 44 Q18 56 31 57 M47 44 Q46 55 34 57', '#2b2a1e', 2.6) + P('M29 54 h6 v6 h-6z', ironD, 1) + L('M14 29 Q32 21 50 29', oliveD, 2.6) + F('M36 17 l8 3 -5 5z M21 30 l6-3 1 6z', oliveD, 0.9),
+                'Военный бронежилет': vest(olive, oliveD) + P('M21 23 H43 V35 H21 Z', oliveL, 1.2) + [14, 26.5, 39].map(x => P(`M${x} 39 h11 v13 h-11z`, oliveD, 1.2) + L(`M${x} 43 h11`, INK, 1.1)).join('') + L('M23 27 H41 M23 31 H41', oliveD, 1.8) + L('M20 12 L19 23 M44 12 L45 23', '#2b2a1e', 3.6),
+                'Военные штаны': legs(olive, oliveD) + P('M16 31 h9 v13 h-10z M39 31 h9 l1 13 h-10z', oliveL, 1.2) + L('M16 35 h9 M39 35 h9', INK, 1.1) + F('M26 20 l7 2 -4 6z M40 48 l7-2 -1 7z', oliveD, 0.9) + P('M29 10 h6 v5 h-6z', ironD, 1),
+                'Военные берцы': boot('#4c4a31', '#323120', '#1d1b14') + P('M21 9 H40 V15 H21 Z', oliveD) + laces('#1a1810') + L('M20 53 h38', '#6a6450', 1, 0.7) + [24, 31, 38, 45, 52].map(x => `<rect x="${x}" y="56" width="4" height="3" fill="#1d1b14"/>`).join('')
+            };
+        })();
+        for (const [name, body] of Object.entries(ICONS)) ITEM_ICONS[name] = `<svg viewBox="0 0 64 64" width="1.45em" height="1.45em" style="vertical-align:middle">${body}</svg>`;
+        // значки в готовых карточках крафта и в строках с ценой
+        {
+            const cards = { 'craft-plan': 'План постройки', 'craft-hammer': 'Киянка', 'craft-door': 'Деревянная дверь', 'craft-box': 'Большой сундук', 'craft-codelock': 'Кодовый замок', 'craft-hatchet': 'Топор', 'craft-bow': 'Лук', 'craft-arrows': 'Стрела' };
+            const costs = { '🌲': 'Дерево', '🧱': 'Камень', '⚙️': 'Металл', '🧵': 'Ткань' };
+            for (const [id, item] of Object.entries(cards)) {
+                const card = document.getElementById(id)?.closest('.craft-row-card');
+                if (!card) continue;
+                card.querySelector('.craft-big-icon').innerHTML = ITEM_ICONS[item];
+                const cost = card.querySelector('.craft-cost');
+                if (cost) for (const [emoji, name] of Object.entries(costs)) cost.innerHTML = cost.innerHTML.split(emoji).join(`<span style="font-size:13px;">${ITEM_ICONS[name]}</span>`);
+            }
+        }
+        //</icons>
         function renderSlotElement(el, item, isActive, placeholder = '') {
             el.className = 'rust-slot' + (isActive ? ' active-hotbar' : '');
             el.innerHTML = ''; el.title = item ? item.name : '';
@@ -1115,69 +1236,84 @@ const channel = (() => {
             const geos = { chip: new THREE.BoxGeometry(1, 0.28, 0.5), rock: new THREE.TetrahedronGeometry(0.62, 0), spark: new THREE.BoxGeometry(0.16, 0.16, 1), puff: new THREE.IcosahedronGeometry(0.5, 1), ring: new THREE.TorusGeometry(1, 0.06, 4, 24) };
             const solid = color => { if (!mats.has(color)) mats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true })); return mats.get(color); };
             const glow = color => { const k = 'g' + color; if (!mats.has(k)) mats.set(k, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); return mats.get(k); };
-            // дым и пыль тают по прозрачности, поэтому у каждого клуба свой материал (из пула)
+            // дым и пыль — мягкие рваные клубы, повёрнутые к камере; тают по прозрачности, поэтому у каждого свой материал (из пула)
             const hazePool = [];
+            const softMap = (() => {
+                const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+                const ctx = cv.getContext('2d');
+                let n = 977; const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647;
+                for (let i = 0; i < 26; i++) {
+                    const a = rnd() * 6.28, d = rnd() * 17, x = 32 + Math.cos(a) * d, y = 32 + Math.sin(a) * d, r = 6 + rnd() * 9;
+                    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+                }
+                return new THREE.CanvasTexture(cv);
+            })();
             const light = new THREE.PointLight(0xffa040, 0, 26, 1.6); scene.add(light);
             let flash = 0;
             const rand = (a, b) => a + Math.random() * (b - a);
             function drop(p) {
                 scene.remove(p.m);
-                if (p.haze) hazePool.push(p.m.material);
-                pool.push(p.m);
+                (p.haze ? hazePool : pool).push(p.m);
             }
             function emit(geo, material, at, o) {
                 if (live.length >= MAX) drop(live.shift());
-                const m = pool.pop() || new THREE.Mesh(geos[geo], material);
-                m.geometry = geos[geo]; m.material = material; m.raycast = () => {};
-                m.position.set(at.x, at.y, at.z); m.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+                let m = o.sprite;
+                if (!m) {
+                    m = pool.pop() || new THREE.Mesh(geos[geo], material);
+                    m.geometry = geos[geo]; m.material = material; m.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+                }
+                m.raycast = () => {};
+                m.position.set(at.x, at.y, at.z);
                 m.scale.setScalar(o.size); scene.add(m);
                 const v = o.spread ?? 2;
-                live.push({ m, t: 0, life: o.life * rand(0.75, 1.2), size: o.size, vel: new THREE.Vector3(rand(-v, v), rand(-v * 0.3, v) + (o.up || 0), rand(-v, v)), gravity: o.gravity ?? 11, drag: o.drag ?? 1, grow: o.grow || 0, spin: o.spin ?? 9, streak: geo === 'spark', haze: o.haze, opacity: o.opacity });
+                live.push({ m, t: 0, life: o.life * rand(0.75, 1.2), size: o.size, vel: new THREE.Vector3(rand(-v, v), rand(-v * 0.3, v) + (o.up || 0), rand(-v, v)), gravity: o.gravity ?? 11, drag: o.drag ?? 1, grow: o.grow || 0, spin: o.spin ?? 9, streak: geo === 'spark', haze: Boolean(o.haze), opacity: o.opacity });
             }
             const burst = (n, geo, colors, at, o, make = solid) => { for (let i = 0; i < n; i++) emit(geo, make(colors[i % colors.length]), at, { ...o, size: o.size * rand(0.55, 1.35) }); };
             function haze(n, color, at, o) {
                 for (let i = 0; i < n; i++) {
-                    const material = hazePool.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
-                    material.color.setHex(color); material.opacity = o.opacity ?? 0.4;
-                    emit('puff', material, at, { gravity: -0.6, drag: 3, spin: 0.6, ...o, haze: true, opacity: o.opacity ?? 0.4, size: o.size * rand(0.7, 1.3) });
+                    const sprite = hazePool.pop() || new THREE.Sprite(new THREE.SpriteMaterial({ map: softMap, transparent: true, depthWrite: false }));
+                    const material = sprite.material, opacity = o.opacity ?? 0.3;
+                    material.color.setHex(color); material.opacity = opacity; material.rotation = rand(0, 6.28);
+                    material.blending = o.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+                    // у мягкой картинки края прозрачные, поэтому сам квадрат чуть больше
+                    emit('puff', material, at, { gravity: -0.3, drag: 3, spin: 0, ...o, sprite, haze: true, opacity, size: o.size * 1.5 * rand(0.75, 1.25) });
                 }
             }
             return {
                 gather(at, kind, weak) {
+                    // по слабому месту просто отлетает чуть больше крошки
+                    const more = weak ? 3 : 0;
                     if (kind === 'tree') {
-                        burst(weak ? 16 : 10, 'chip', [0xc89a5a, 0x8a5a2e, 0xe0bc80], at, { size: 0.085, life: 0.75, spread: 2.2, up: 1.4 });
-                        haze(3, 0xb89468, at, { size: 0.16, life: 0.5, spread: 0.6, grow: 2.2 });
+                        burst(5 + more, 'chip', [0x8f6c48, 0x6a4a2e, 0xa4865f], at, { size: 0.05, life: 0.6, spread: 1.3, up: 0.8 });
+                        haze(1, 0x8d7a62, at, { size: 0.16, life: 0.4, spread: 0.25, grow: 1.4, opacity: 0.2 });
                     } else {
-                        burst(weak ? 12 : 8, 'rock', [0x8d8a84, 0x65625e, 0xb0aca2], at, { size: 0.08, life: 0.7, spread: 2.4, up: 1.5 });
-                        burst(weak ? 14 : 5, 'spark', [0xffd070, 0xfff2c0], at, { size: 0.13, life: 0.28, spread: 4.2, gravity: 7, spin: 0 }, glow);
-                        haze(4, 0xaaa59a, at, { size: 0.19, life: 0.65, spread: 0.7, grow: 2.4 });
+                        burst(4 + more, 'rock', [0x817e78, 0x5e5b57, 0x99958c], at, { size: 0.045, life: 0.55, spread: 1.4, up: 0.9 });
+                        haze(1, 0x948f86, at, { size: 0.2, life: 0.45, spread: 0.25, grow: 1.5, opacity: 0.24 });
                     }
-                    if (weak) { burst(10, 'spark', [0xffe040, 0xffffff], at, { size: 0.2, life: 0.35, spread: 3.4, gravity: 2, spin: 0 }, glow); emit('ring', glow(0xffd830), at, { size: 0.08, life: 0.22, spread: 0, gravity: 0, spin: 0, grow: 22 }); }
                 },
                 blood(at) {
-                    burst(13, 'rock', [0x8c0a08, 0xb01610, 0x5a0404], at, { size: 0.05, life: 0.55, spread: 1.9, up: 0.9 });
-                    haze(3, 0x8a1410, at, { size: 0.15, life: 0.32, spread: 0.5, grow: 3, opacity: 0.55 });
+                    burst(6, 'rock', [0x6e0907, 0x8a120d], at, { size: 0.028, life: 0.42, spread: 1.1, up: 0.5 });
+                    haze(1, 0x6a100c, at, { size: 0.16, life: 0.25, spread: 0.15, grow: 1.4, opacity: 0.4 });
                 },
                 breakUp(at) {
                     const p = { x: at.x, y: at.y + 0.5, z: at.z };
-                    burst(18, 'chip', [0x7a4a2c, 0x56361f, 0x6d747a, 0x9a6a3c], p, { size: 0.19, life: 1.2, spread: 3.2, up: 2.6 });
-                    burst(10, 'spark', [0xffc860], p, { size: 0.16, life: 0.35, spread: 4.5, spin: 0 }, glow);
-                    haze(9, 0x8c8072, p, { size: 0.42, life: 1.2, spread: 1.5, grow: 2.2 });
+                    burst(11, 'chip', [0x664028, 0x4a311e, 0x5c6165, 0x7c5a3c], p, { size: 0.12, life: 1.1, spread: 2.2, up: 1.8 });
+                    haze(5, 0x7c7266, p, { size: 0.5, life: 1.0, spread: 0.8, grow: 1.6, opacity: 0.28 });
                 },
                 boom(at) {
-                    emit('puff', glow(0xfff0b0), at, { size: 0.6, life: 0.13, spread: 0, gravity: 0, grow: 18 });
-                    emit('ring', glow(0xffb060), at, { size: 0.3, life: 0.3, spread: 0, gravity: 0, spin: 0, grow: 30 });
-                    burst(14, 'puff', [0xff8a20, 0xffc040, 0xe04a10], at, { size: 0.36, life: 0.38, spread: 4, up: 1, gravity: 0, drag: 4, grow: 2.5 }, glow);
-                    burst(30, 'spark', [0xffd060, 0xff8020], at, { size: 0.28, life: 0.7, spread: 10, up: 3, gravity: 13, spin: 0 }, glow);
-                    burst(18, 'rock', [0x3a342e, 0x6a5a48], at, { size: 0.14, life: 1.3, spread: 6, up: 4, gravity: 13 });
-                    haze(15, 0x35302c, at, { size: 0.5, life: 2.4, spread: 2.6, up: 0.6, grow: 2, opacity: 0.55 });
-                    haze(8, 0x9a8a70, { x: at.x, y: at.y - 0.1, z: at.z }, { size: 0.45, life: 1.4, spread: 5, gravity: 0, drag: 4, grow: 2.4 });
+                    haze(1, 0xffd9a0, at, { size: 1.4, life: 0.12, spread: 0, gravity: 0, grow: 1.2, opacity: 0.9, additive: true });
+                    haze(6, 0xd8651c, at, { size: 0.8, life: 0.34, spread: 2.2, up: 0.5, grow: 1.5, opacity: 0.75, additive: true });
+                    burst(10, 'spark', [0xd89040, 0xc8641c], at, { size: 0.12, life: 0.45, spread: 7, up: 2, gravity: 14, spin: 0 }, glow);
+                    burst(14, 'rock', [0x332e29, 0x57493a], at, { size: 0.09, life: 1.1, spread: 4.5, up: 3, gravity: 13 });
+                    haze(11, 0x302c29, at, { size: 0.8, life: 2.2, spread: 1.7, up: 0.5, grow: 1.8, opacity: 0.5 });
+                    haze(5, 0x80735f, { x: at.x, y: at.y - 0.1, z: at.z }, { size: 0.7, life: 1.2, spread: 3.2, gravity: 0, drag: 4, grow: 1.7, opacity: 0.35 });
                     light.position.set(at.x, at.y + 0.6, at.z); flash = 1;
                 },
-                sparkle(at) { burst(1, 'spark', [0xffb030, 0xfff0a0], at, { size: 0.07, life: 0.25, spread: 1.3, up: 0.8, gravity: 6, spin: 0 }, glow); },
-                smoke(at) { haze(1, 0xc8c4bc, at, { size: 0.06, life: 0.7, spread: 0.2, up: 0.5, grow: 4, opacity: 0.35 }); },
+                sparkle(at) { burst(1, 'spark', [0xd8882c], at, { size: 0.045, life: 0.2, spread: 0.9, up: 0.6, gravity: 6, spin: 0 }, glow); },
+                smoke(at) { haze(1, 0x9a968e, at, { size: 0.08, life: 0.7, spread: 0.2, up: 0.5, grow: 3, opacity: 0.25 }); },
                 update(dt) {
-                    flash = Math.max(0, flash - dt * 4); light.intensity = flash * flash * 60;
+                    flash = Math.max(0, flash - dt * 4); light.intensity = flash * flash * 28;
                     for (let i = live.length - 1; i >= 0; i--) {
                         const p = live[i]; p.t += dt;
                         const k = p.t / p.life;
@@ -1468,25 +1604,171 @@ const channel = (() => {
             if (!matCache.has(key)) matCache.set(key, make());
             return matCache.get(key);
         }
-        // жила руды: пучок кристаллов (сера) или бугристые самородки (железо), растущие наружу из камня
-        const oreGeos = {};
-        function oreCluster(parent, material, x, y, z, size, seed, crystals) {
-            if (!oreGeos.prism) { oreGeos.prism = new THREE.CylinderGeometry(0.34, 0.5, 2.2, 6); oreGeos.tip = new THREE.ConeGeometry(0.34, 0.75, 6); oreGeos.lump = new THREE.DodecahedronGeometry(0.85, 0); }
-            const cluster = new THREE.Group(); cluster.position.set(x, y, z);
-            cluster.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y - 0.55, z).normalize());
-            for (let k = 0; k < 3; k++) {
-                const a = seed * 1.7 + k * 2.1, off = k ? size * 0.75 : 0, s = size * (k ? 0.62 : 1);
-                const bit = new THREE.Group(); bit.position.set(Math.cos(a) * off, 0, Math.sin(a) * off);
-                bit.rotation.set(Math.sin(a) * (k ? 0.5 : 0.1), a, -Math.cos(a) * (k ? 0.5 : 0.1));
-                if (crystals) {
-                    const body = part(bit, oreGeos.prism, material, 0, s * 0.45, 0); body.scale.setScalar(s * 0.75);
-                    const tip = part(bit, oreGeos.tip, material, 0, s * 1.55, 0); tip.scale.setScalar(s * 0.75);
-                } else {
-                    const lump = part(bit, oreGeos.lump, material, 0, s * 0.2, 0, a, a * 2, 0); lump.scale.set(s, s * 0.7, s * 0.85);
-                }
-                cluster.add(bit);
+        //<ore-shape>
+        // форма рудного камня: широкий валун из косых плит с острыми гребнями и глубокими щелями между ними
+        function oreNoise(x, y, z) {
+            const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+            const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), s = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+            const fx = s(x - ix), fy = s(y - iy), fz = s(z - iz);
+            return mix(mix(mix(h(ix, iy, iz), h(ix + 1, iy, iz), fx), mix(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), fx), fy),
+                mix(mix(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), fx), mix(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), fx), fy), fz);
+        }
+        // выпуклая «глыба»: многогранник из плоскостей, поэтому грани ровные, а рёбра острые
+        function oreChunk(rx, ry, rz, seed) {
+            const rnd = k => oreNoise(seed * 3.17 + k * 1.31, k * 0.73, seed + 0.5);
+            const planes = [];
+            const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[.75,.1,.66],[-.75,.05,.66],[.7,0,-.7],[-.7,0,-.7],[0,.7,.72],[0,.72,-.7],[.7,.72,0],[-.7,.72,0],[0,-.7,.7],[.5,.55,.6],[-.5,.55,.6]];
+            dirs.forEach(([x, y, z], k) => {
+                x += (rnd(k) - 0.5) * 0.42; y += (rnd(k + 20) - 0.5) * 0.42; z += (rnd(k + 40) - 0.5) * 0.42;
+                const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+                planes.push([x, y, z, Math.hypot(x * rx, y * ry, z * rz) * (0.88 + rnd(k + 60) * 0.17)]);
+            });
+            const faces = [], det = (a, b, c) => a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+            const verts = [];
+            for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) {
+                const P = [planes[i], planes[j], planes[k]], D = det(...P);
+                if (Math.abs(D) < 1e-5) continue;
+                const v = [0, 1, 2].map(c => det(...P.map(p => p.map((q, n) => n === c ? p[3] : q))) / D);
+                if (planes.every(p => p[0] * v[0] + p[1] * v[1] + p[2] * v[2] <= p[3] + 1e-5) && !verts.some(w => Math.hypot(w[0] - v[0], w[1] - v[1], w[2] - v[2]) < 1e-4)) verts.push(v);
             }
-            parent.add(cluster);
+            for (const [nx, ny, nz, d] of planes) {
+                const on = verts.filter(v => Math.abs(nx * v[0] + ny * v[1] + nz * v[2] - d) < 2e-4);
+                if (on.length < 3) continue;
+                const mid = [0, 1, 2].map(c => on.reduce((t, v) => t + v[c], 0) / on.length);
+                const u = on[0].map((q, c) => q - mid[c]), w = [ny * u[2] - nz * u[1], nz * u[0] - nx * u[2], nx * u[1] - ny * u[0]];
+                const ang = v => { const r = v.map((q, c) => q - mid[c]); return Math.atan2(r[0] * w[0] + r[1] * w[1] + r[2] * w[2], r[0] * u[0] + r[1] * u[1] + r[2] * u[2]); };
+                on.sort((a, b) => ang(a) - ang(b));
+                for (let i = 0; i < on.length; i++) faces.push([mid, on[i], on[(i + 1) % on.length]]);
+            }
+            return faces;
+        }
+        // из чего сложен камень: [полуразмеры], [центр], наклон «/», поворот вперёд-назад
+        const ORE_PARTS = [
+            [[0.96, 0.66, 0.78], [-0.05, -0.1, -0.2], 0.12, 0],        // основа
+            [[0.5, 0.7, 0.62], [-0.82, -0.04, 0.12], 0.3, 0.1],        // крупный левый бок
+            [[0.23, 0.9, 0.52], [-0.4, 0.07, 0.38], 0.46, -0.08],      // косые плиты спереди
+            [[0.22, 1.0, 0.55], [0.02, 0.1, 0.4], 0.4, 0.05],
+            [[0.24, 0.96, 0.52], [0.45, 0.06, 0.32], 0.36, -0.05],
+            [[0.24, 0.82, 0.5], [0.85, 0.02, 0.2], 0.42, 0.1],
+            [[0.43, 0.58, 0.55], [1.12, -0.16, -0.05], 0.15, -0.12],     // выступ справа
+            [[0.42, 0.3, 0.36], [-0.5, -0.47, 0.55], -0.1, 0.1],       // обломок у подножия
+            [[0.26, 0.76, 0.42], [-0.32, -0.03, -0.66], 0.3, 0.14],    // плиты сзади
+            [[0.24, 0.72, 0.4], [0.36, -0.05, -0.68], 0.4, -0.1]
+        ];
+        // готовые треугольники варианта v: позиции, нормали, uv и яркость вершин
+        function oreMeshData(v) {
+            const pos = [], nor = [], uv = [], col = [];
+            ORE_PARTS.forEach(([size, at, lean, tip], part) => {
+                const k = (n, amp) => (oreNoise(v * 4.7 + part * 2.3, n * 1.9, 3.1) - 0.5) * amp;
+                const faces = oreChunk(size[0] * (1 + k(1, 0.18)), size[1] * (1 + k(2, 0.14)), size[2] * (1 + k(3, 0.18)), v * 11 + part + 1);
+                const cz = Math.cos(-(lean + k(4, 0.12))), sz = Math.sin(-(lean + k(4, 0.12))), cx = Math.cos(tip), sx = Math.sin(tip);
+                const place = p => {
+                    let x = p[0] * cz - p[1] * sz, y = p[0] * sz + p[1] * cz, z = p[2];
+                    [y, z] = [y * cx - z * sx, y * sx + z * cx];
+                    x += at[0] + k(5, 0.08); y += at[1] + k(6, 0.07); z += at[2] + k(7, 0.08);
+                    // мелкая неровность зависит только от точки, так что щелей между гранями не появляется
+                    x += (oreNoise(x * 4.3, y * 4.3, z * 4.3) - 0.5) * 0.085; y += (oreNoise(x * 4.1 + 7, y * 4.1, z * 4.1) - 0.5) * 0.07; z += (oreNoise(x * 4.5, y * 4.5 + 3, z * 4.5) - 0.5) * 0.085;
+                    if (y < -0.6) y = -0.6 + (y + 0.6) * 0.12;
+                    return [x * 0.98, y * 1.15, z * 1.04];
+                };
+                const N = 2;
+                for (const [a, b, c] of faces) {
+                    const P = (i, j) => place([0, 1, 2].map(n => a[n] + (b[n] - a[n]) * i / N + (c[n] - a[n]) * j / N));
+                    for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
+                        const tris = [[P(i, j), P(i + 1, j), P(i, j + 1)]];
+                        if (j < N - i - 1) tris.push([P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]);
+                        for (const [p, q, r] of tris) {
+                            const e = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], f = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+                            let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
+                            const l = Math.hypot(...n); if (l < 1e-8) continue; n = n.map(t => t / l);
+                            for (const w of [p, q, r]) {
+                                pos.push(...w); nor.push(...n); uv.push(...oreUV(...w, ...n));
+                                // внизу и в глубине между плитами темнее
+                                const deep = Math.max(0, 0.62 - Math.hypot(w[0] / 1.4, w[1] / 0.98, w[2] / 0.95)) * 0.9;
+                                col.push(Math.max(0.45, Math.min(1.15, 0.97 - deep - Math.max(0, -w[1] - 0.15) * 0.55 + (oreNoise(w[0] * 3 + part, w[1] * 3, w[2] * 3 + v) - 0.5) * 0.26)));
+                            }
+                        }
+                    }
+                }
+            });
+            return { pos, nor, uv, col };
+        }
+        // координаты текстуры по грани; прожилки на боках наклонены так же, как плиты
+        function oreUV(x, y, z, nx, ny, nz) {
+            const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+            const [u, w] = ay > ax && ay > az ? [x - z * 0.3, z] : ax > az ? [z - y * 0.42, y] : [x - y * 0.42, y];
+            return [u * 0.46, w * 0.46];
+        }
+        //</ore-shape>
+        //<ore-paint>
+        function paintOre(kind, ctx, s) {
+            let n = 1234 + kind.length * 977;
+            const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647;
+            const wrapped = draw => { for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) { ctx.save(); ctx.translate(ox, oy); draw(); ctx.restore(); } };
+            const blots = (count, colors, min, max, alpha, stretch = 1) => {
+                for (let i = 0; i < count; i++) {
+                    const x = rnd() * s, y = rnd() * s, r = min + rnd() * (max - min), c = colors[Math.floor(rnd() * colors.length)], a = alpha * (0.4 + rnd() * 0.6), turn = (rnd() - 0.5) * 0.5;
+                    const reach = r * Math.max(1, stretch);
+                    if (x > reach && x < s - reach && y > reach && y < s - reach) one(); else wrapped(one);
+                    function one() { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(1, stretch); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(0.6, `rgba(${c},${a * 0.6})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); }
+                }
+            };
+            // ломаные прожилки вдоль плит
+            const veins = (count, color, width, length, alpha) => {
+                for (let i = 0; i < count; i++) {
+                    let x = rnd() * s, y = rnd() * s; const pts = [[x, y]], len = length * (0.4 + rnd());
+                    for (let k = 0; k < 5; k++) { x += (rnd() - 0.5) * len * 0.22; y += len / 5; pts.push([x, y]); }
+                    const a = alpha * (0.35 + rnd() * 0.65), w = width * (0.5 + rnd());
+                    wrapped(() => { ctx.strokeStyle = `rgba(${color},${a})`; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([px, py], k) => ctx[k ? 'lineTo' : 'moveTo'](px, py)); ctx.stroke(); });
+                }
+            };
+            const grain = (count, light, dark, a) => { for (let i = 0; i < count; i++) { ctx.fillStyle = `rgba(${rnd() < 0.5 ? light : dark},${rnd() * a})`; ctx.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2, 1 + rnd() * 2); } };
+            if (kind === 'iron') {   // тёмно-бурый камень, ржавые пятна и мокрые блики
+                ctx.fillStyle = '#4b423d'; ctx.fillRect(0, 0, s, s);
+                blots(90, ['34,28,26', '92,84,78', '58,48,42'], 25, 90, 0.75, 1.6);
+                blots(130, ['112,62,38', '135,76,44', '86,48,32'], 6, 34, 0.7, 1.9);
+                blots(500, ['150,82,46', '70,40,28'], 1.5, 6, 0.8);
+                veins(55, '22,16,14', 2.4, 120, 0.8); veins(35, '168,150,138', 1.3, 80, 0.5); veins(30, '128,70,40', 4, 90, 0.55);
+                blots(45, ['205,196,188'], 1.5, 7, 0.75, 0.6);
+                grain(9000, '176,156,142', '16,11,9', 0.55);
+            } else if (kind === 'sulfur') {   // тёмно-серый камень с желтовато-оливковыми жилами
+                ctx.fillStyle = '#54544e'; ctx.fillRect(0, 0, s, s);
+                blots(90, ['35,36,33', '112,112,104', '72,73,66'], 25, 90, 0.75, 1.5);
+                blots(70, ['134,130,52', '112,112,44'], 6, 26, 0.55, 2.6);
+                veins(80, '138,134,54', 4, 130, 0.68); veins(55, '168,160,70', 1.6, 90, 0.75); veins(45, '25,26,23', 2.2, 110, 0.75);
+                blots(220, ['176,166,60'], 1.2, 4.5, 0.8, 1.7);
+                grain(9000, '170,170,152', '16,17,14', 0.5);
+            } else {   // светлый, почти белый камень с серыми разводами
+                ctx.fillStyle = '#b9bab9'; ctx.fillRect(0, 0, s, s);
+                blots(85, ['228,229,228', '140,143,145', '205,206,206'], 25, 95, 0.75, 1.7);
+                blots(110, ['118,122,126', '236,237,236'], 6, 28, 0.55, 2.4);
+                veins(60, '104,108,113', 2, 120, 0.55); veins(55, '246,247,246', 2.6, 100, 0.7); veins(20, '90,92,96', 1.1, 80, 0.7);
+                grain(10000, '255,255,255', '70,74,80', 0.42);
+            }
+        }
+        //</ore-paint>
+        // по три формы на каждый вид руды; геометрия и материал общие для всех камней
+        const oreCache = {}, oreMats = {};
+        function oreGeometry(v) {
+            if (!oreCache[v]) {
+                const d = oreMeshData(v), geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
+                geo.setAttribute('normal', new THREE.Float32BufferAttribute(d.nor, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(d.col.flatMap(c => { const l = Math.pow(c, 2.2); return [l, l, l]; }), 3));
+                geo.computeBoundingSphere();
+                oreCache[v] = geo;
+            }
+            return oreCache[v];
+        }
+        function oreMaterial(kind) {
+            if (!oreMats[kind]) {
+                const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+                paintOre(kind, cv.getContext('2d'), 512);
+                const map = new THREE.CanvasTexture(cv); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+                oreMats[kind] = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: kind === 'iron' ? 0.55 : 0.9, metalness: kind === 'iron' ? 0.18 : 0 });
+            }
+            return oreMats[kind];
         }
         const worldObjects = new Map(), raycastTargets = [], raycaster = new THREE.Raycaster();
         (() => {
@@ -2665,16 +2947,16 @@ const channel = (() => {
             }
             const c = s / 2;
             const glow = (r, inner, outer) => { const g = ctx.createRadialGradient(c, c, 0, c, c, r); g.addColorStop(0, inner); g.addColorStop(1, outer); ctx.fillStyle = g; ctx.fillRect(0, 0, s, s); };
-            glow(c, 'rgba(255,215,60,0.85)', 'rgba(255,170,0,0)');
+            glow(c * 0.55, 'rgba(230,195,80,0.32)', 'rgba(220,160,0,0)');
             const star = (long, short, turn, color) => {
                 ctx.fillStyle = color; ctx.beginPath();
                 for (let i = 0; i < 8; i++) { const a = turn + i * Math.PI / 4, r = i % 2 ? short : long; ctx[i ? 'lineTo' : 'moveTo'](c + Math.cos(a) * r, c + Math.sin(a) * r); }
                 ctx.closePath(); ctx.fill();
             };
-            star(c * 0.62, c * 0.09, Math.PI / 4, 'rgba(255,205,50,0.9)');
-            star(c * 0.97, c * 0.13, 0, '#ffd83a');
-            star(c * 0.66, c * 0.1, 0, '#fff6b8');
-            glow(c * 0.3, 'rgba(255,255,255,1)', 'rgba(255,255,220,0)');
+            star(c * 0.46, c * 0.08, Math.PI / 4, 'rgba(222,180,56,0.85)');
+            star(c * 0.97, c * 0.11, 0, '#e8c24a');
+            star(c * 0.62, c * 0.08, 0, '#f6e7a6');
+            glow(c * 0.16, 'rgba(255,252,230,0.9)', 'rgba(255,250,210,0)');
         }
         //</marks>
         function markTexture(kind) {
@@ -2687,16 +2969,13 @@ const channel = (() => {
         const crossGeo = new THREE.PlaneGeometry(0.44, 0.44, 8, 1);
         for (let i = 0, p = crossGeo.attributes.position; i < p.count; i++) p.setZ(i, -(p.getX(i) ** 2) / 0.72);
         const treeWeakspotMesh = new THREE.Mesh(crossGeo, new THREE.MeshStandardMaterial({ map: markTexture('cross'), transparent: true, alphaTest: 0.05, depthWrite: false, roughness: 1, emissive: 0x3a0804, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
-        const stoneWeakspotMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTexture('star'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
-        const starCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: stoneWeakspotMesh.material.map, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-        starCore.scale.set(0.62, 0.62, 1); stoneWeakspotMesh.add(starCore);
-        for (const m of [treeWeakspotMesh, stoneWeakspotMesh, starCore]) m.raycast = () => {};
+        const stoneWeakspotMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTexture('star'), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+        for (const m of [treeWeakspotMesh, stoneWeakspotMesh]) m.raycast = () => {};
         treeWeakspotMesh.visible = stoneWeakspotMesh.visible = false; scene.add(treeWeakspotMesh, stoneWeakspotMesh);
         function animateWeakspot() {
             if (!stoneWeakspotMesh.visible) return;
-            const t = performance.now() * 0.001, p = 0.5 + Math.sin(t * 5) * 0.045 + Math.max(0, Math.sin(t * 2.3)) ** 12 * 0.2;
+            const t = performance.now() * 0.001, p = 0.4 + Math.sin(t * 3.5) * 0.02;
             stoneWeakspotMesh.scale.set(p, p, 1);
-            stoneWeakspotMesh.material.rotation = t * 0.7; starCore.material.rotation = -t * 0.5;
         }
         let activeWeakspotData = null;
 
@@ -3657,12 +3936,11 @@ const channel = (() => {
                         g.add(look); g.userData = { id: objId, type: 'tree', hp: 150, look, crown, phase: hash(i, 4, 8) * 6.28 };
                         [trunk, crown].forEach(p => { p.userData.parentGroup = g; raycastTargets.push(p); });
                     } else {
-                        const nature = getNatureAssets(), rock = nature.rocks[(i >> 2) % 3], look = new THREE.Group();
-                        const m1 = part(look, rock.big, rockMat, 0, 0.85, 0, 0, 0, 0, true); m1.scale.set(1.2, 0.9, 1);
-                        const m2 = part(look, rock.small, rockMat, 0.75, 0.55, 0.45, 0, 0, 0, true);
-                        part(look, rock.pebbles, rockMat); part(look, rock.ore, nature.ore); part(look, rock.moss, nature.moss);
+                        const nature = getNatureAssets(), v = (i >> 2) % 3, rock = nature.rocks[v], look = new THREE.Group();
+                        const main = part(look, oreGeometry(v), oreMaterial('stone'), 0, 0.62, 0, 0, hash(i, 6, 3) * 6.28, 0, true); main.scale.setScalar(0.98);
+                        part(look, rock.pebbles, oreMaterial('stone'));
                         g.add(look); g.userData = { id: objId, type: 'stone', hp: 200, look };
-                        [m1, m2].forEach(p => { p.userData.parentGroup = g; raycastTargets.push(p); });
+                        main.userData.parentGroup = g; raycastTargets.push(main);
                     }
 
         scene.add(g); worldObjects.set(objId, g);
@@ -3704,41 +3982,27 @@ const channel = (() => {
                 scene.add(g); worldObjects.set(objId, g);
             }
 
-            // серные залежи: жёлтые камни
-            const sulfurRock = new THREE.MeshStandardMaterial({ color: 0xb9aa72, map: getTexture('stone', 2), vertexColors: true, roughness: 0.95, flatShading: true });
-            const sulfurVein = new THREE.MeshStandardMaterial({ color: 0xe8c92c, roughness: 0.6, emissive: 0x3a2e00, flatShading: true });
+            // серные залежи: тёмный камень с жёлтыми жилами
             for (let n = 0, made = 0; made < 34 && n < 900; n++) {
                 const salt = currentServerId === '2x' ? 5 : 1;
                 const rx = (hash(n, salt, 101) - 0.5) * mapSize * 0.8, rz = (hash(n, salt, 202) - 0.5) * mapSize * 0.8, ry = getTerrainHeight(rx, rz);
                 if (ry < 2.2 || ry > 20 || getRoadDistance(rx, rz) < 8 || [...worldObjects.values()].some(o => Math.hypot(o.position.x - rx, o.position.z - rz) < 4)) continue;
                 const objId = 'sulf_' + made++, g = new THREE.Group(), look = new THREE.Group();
                 g.position.set(rx, ry, rz);
-                const main = part(look, rockGeometry(1.1, 3, 0.1, n), sulfurRock, 0, 0.6, 0, 0, hash(n, 1, 1) * 6, 0, true); main.scale.set(1.2, 0.85, 1);
-                for (let i = 0; i < 9; i++) {
-                    const a = i * 2.4, up = 0.25 + hash(n, i, 6) * 0.65, r = Math.sqrt(1 - up * up);
-                    oreCluster(look, sulfurVein, Math.cos(a) * r * 1.12, 0.6 + up * 0.82, Math.sin(a) * r * 0.94, 0.11 + hash(n, i, 7) * 0.1, i, true);
-                }
-                bakeDecor(look);
+                const main = part(look, oreGeometry(n % 3), oreMaterial('sulfur'), 0, 0.6, 0, 0, hash(n, 1, 1) * 6, 0, true); main.scale.setScalar(0.95);
                 g.add(look); g.userData = { id: objId, type: 'sulfur', hp: 160, look };
                 main.userData.parentGroup = g; raycastTargets.push(main);
                 scene.add(g); worldObjects.set(objId, g);
             }
 
-            // железные залежи: тёмные камни с рыжими жилами
-            const ironRock = new THREE.MeshStandardMaterial({ color: 0x6e6a68, map: getTexture('stone', 2), vertexColors: true, roughness: 0.9, flatShading: true });
-            const ironVein = new THREE.MeshStandardMaterial({ color: 0xc2662e, roughness: 0.5, metalness: 0.45, emissive: 0x2e1204, flatShading: true });
+            // железные залежи: тёмно-бурый камень с ржавчиной
             for (let n = 0, made = 0; made < 40 && n < 1200; n++) {
                 const salt = currentServerId === '2x' ? 9 : 4;
                 const rx = (hash(n, salt, 111) - 0.5) * mapSize * 0.8, rz = (hash(n, salt, 222) - 0.5) * mapSize * 0.8, ry = getTerrainHeight(rx, rz);
                 if (ry < 2.2 || ry > 24 || getRoadDistance(rx, rz) < 8 || nppOutside(rx, rz) < 4 || [...worldObjects.values()].some(o => Math.hypot(o.position.x - rx, o.position.z - rz) < 4)) continue;
                 const objId = 'iron_' + made++, g = new THREE.Group(), look = new THREE.Group();
                 g.position.set(rx, ry, rz);
-                const main = part(look, rockGeometry(1.1, 3, 0.1, n + 500), ironRock, 0, 0.6, 0, 0, hash(n, 2, 2) * 6, 0, true); main.scale.set(1.2, 0.85, 1);
-                for (let i = 0; i < 11; i++) {
-                    const a = i * 2.4, up = 0.2 + hash(n, i, 16) * 0.72, r = Math.sqrt(1 - up * up);
-                    oreCluster(look, ironVein, Math.cos(a) * r * 1.15, 0.6 + up * 0.84, Math.sin(a) * r * 0.97, 0.09 + hash(n, i, 17) * 0.09, i, false);
-                }
-                bakeDecor(look);
+                const main = part(look, oreGeometry((n + 1) % 3), oreMaterial('iron'), 0, 0.6, 0, 0, hash(n, 2, 2) * 6, 0, true); main.scale.setScalar(0.95);
                 g.add(look); g.userData = { id: objId, type: 'iron', hp: 180, look };
                 main.userData.parentGroup = g; raycastTargets.push(main);
                 scene.add(g); worldObjects.set(objId, g);
